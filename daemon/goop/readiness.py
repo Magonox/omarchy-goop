@@ -18,7 +18,9 @@ def result(state, message):
 
 OK = result("ok", "The AI is ready.")
 MISSING = result("missing", "Claude is not installed yet. Ask a grown-up to install Claude Code.")
-SIGNED_OUT = result("signed_out", "Claude is installed, but nobody is signed in. Ask a grown-up to sign in (run `claude` once).")
+SIGNED_OUT = result("signed_out", "Claude is installed, but nobody is signed in. Ask a grown-up to sign in.")
+NO_KEY = result("not_configured", "The AI service needs a key, and Goop does not have it. Ask a grown-up to add it.")
+HALF_SET_UP = result("not_configured", "The AI chosen for Goop is not fully set up. Ask a grown-up to finish setting it up.")
 UNCHECKED = result("unknown", "Goop could not check whether Claude is signed in. Press Test it to try it.")
 
 
@@ -37,8 +39,9 @@ def check_claude(which=shutil.which, run=subprocess.run):
 
 def check_server(provider, urlopen=urllib.request.urlopen):
     """An OpenAI-compatible service or a local server: settings complete, reachable, key accepted. Listing models costs nothing."""
-    if provider.problem():
-        return result("not_configured", provider.problem())
+    problem = provider.problem()                                # names settings and files: too technical for the bubble
+    if problem:
+        return NO_KEY if "API key" in problem else HALF_SET_UP
     key = provider.api_key()
     req = urllib.request.Request(provider.base_url + "/models", headers={"Authorization": "Bearer " + key} if key else {})
     try:

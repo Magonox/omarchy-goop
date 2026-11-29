@@ -117,7 +117,7 @@ def main():
     )
     for ev in provider.run(req):
         if ev["type"] == "error":
-            ev = errors.plain(ev.get("message"), provider.name)
+            ev = errors.plain(ev.get("message"), provider)
         emit(ev)
         if ev["type"] == "done":
             private.makedirs(os.path.dirname(LAST))
