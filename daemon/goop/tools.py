@@ -275,6 +275,12 @@ def _rel(root, p):
     return os.path.relpath(p, root)
 
 
+def _short(path):
+    """The full folder path as a card shows it (~ for home): a folder found by its name may not be the one the user means."""
+    home = os.path.expanduser("~")
+    return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
+
+
 def move_files(address, args):
     """Move files/folders inside the window's folder. Never deletes, never overwrites, never leaves the folder."""
     root = _folder_root(address)
@@ -286,9 +292,9 @@ def move_files(address, args):
     lines = [f"{_rel(root, s)}  ->  {_rel(root, d)}" for s, d in plan]
     if new_dirs:
         lines.append("new folders: " + ", ".join(_rel(root, d) for d in new_dirs))
-    _approve(address, "move", f"Move {len(plan)} item(s) in {os.path.basename(root)}/ (can be undone)", "\n".join(lines))
+    _approve(address, "move", f"Move {len(plan)} item(s) in {_short(root)} (can be undone)", "\n".join(lines))
     try:
-        n = actions.apply_moves(plan, new_dirs, root)
+        n = actions.apply_moves(plan, new_dirs, root, address)
     except actions.ActionError as e:
         raise ToolError(str(e))
     return {"text": f"Moved {n} item(s). The user can undo this."}
@@ -299,7 +305,7 @@ def undo_last_move(address, args=None):
     path, log = actions.last_undo(root)
     if not log:
         raise ToolError("there is nothing to undo in this folder")
-    _approve(address, "undo", f"Undo the last sort in {os.path.basename(root)}/ ({len(log['moves'])} item(s) go back)",
+    _approve(address, "undo", f"Undo the last sort in {_short(root)} ({len(log['moves'])} item(s) go back)",
              "\n".join(f"{_rel(root, d)}  ->  {_rel(root, s)}" for s, d in log["moves"]))
     return {"text": f"Put {actions.undo(path, log)} item(s) back."}
 

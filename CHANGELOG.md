@@ -6,6 +6,7 @@ Work is planned in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 ## [Unreleased]
 
 ### Security
+- K2: **safer file moves.** The home folder (or anything containing it) and hidden folders cannot be rearranged, hidden files cannot be moved and nothing can be renamed into a hidden file, a folder found by name counts as uncertain when the search gave up early, and the card shows the full folder path. After a move an **Undo** button appears beside the goop for ten minutes (`daemon/undo.py`); it needs no model.
 - K1: **the approval card shows everything, in plain words.** Every file of a move or undo is listed (the list scrolls; before, only the first 14 were sent and 12 lines drawn), a sentence says what the action means, risky commands get a "Careful!" warning (`daemon/goop/risk.py`, a list of common dangers, not a guarantee), "No, don't" is the prominent button, and "Yes, do it" only works a moment after the card appears. Card text is drawn as plain text.
 - L8: a model sheet can no longer use up memory before it is refused. The vertex limit is charged while shapes and `radial` copies are built (not measured afterwards), all components of a lesson share a limit of 200,000 vertices, and no component past the 24-part limit is built. `daemon/tests/test_vertex_budget.py`.
 

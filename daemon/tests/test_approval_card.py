@@ -45,8 +45,14 @@ class Cards(unittest.TestCase):
 
     def test_card_never_truncates_and_approve_waits(self):
         with open(QML) as f:
-            card = f.read().split("--- approval card", 1)[1].split("--- resting goops", 1)[0]
+            card = f.read().split("--- approval card", 1)[1].split("--- Undo for the last move: beside", 1)[0]
         self.assertNotIn("maximumLineCount", card)
         self.assertNotIn("elide", card)
         self.assertIn("enabled: card.armed", card)
         self.assertEqual(card.count("textFormat: Text.PlainText"), 4)      # file names and commands are never read as markup
+
+    def test_undo_button_is_clickable_and_plain(self):
+        with open(QML) as f:
+            qml = f.read()
+        self.assertIn("Region { item: undoBar }", qml)       # without this, clicks fall through to the window below
+        self.assertIn('"/undo.py"', qml)

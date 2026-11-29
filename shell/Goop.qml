@@ -204,6 +204,40 @@ PanelWindow {
         answerProc.command = ["python3", root.daemon + "/answer.py", id, yes ? "yes" : "no"];
         answerProc.running = true;
     }
+    // --- Undo button for the last move (from the daemon); a click runs undo.py directly, no model involved ---
+    property var undos: []
+    property var undoGone: ({})             // ids dismissed or already undone
+    property string undoNote: ""            // what the last Undo did, shown in the same place for a moment
+    property string undoNoteAddr: ""
+    readonly property var undoOffer: firstUndo()
+    function firstUndo() {
+        for (var i = 0; i < undos.length; i++) {
+            var sp = spotOf(undos[i].address);
+            if (sp && sp.vis && !undoGone[undos[i].id]) return undos[i];
+        }
+        return null;
+    }
+    function dropUndo(id) {
+        var g = {};
+        for (var k in undoGone) g[k] = true;
+        g[id] = true;
+        undoGone = g;
+    }
+    function runUndo(offer) {
+        if (undoProc.running) return;
+        undoNoteAddr = offer.address;
+        undoProc.command = ["python3", root.daemon + "/undo.py", offer.id];
+        undoProc.running = true;
+        dropUndo(offer.id);
+    }
+    function undoDone(text) {
+        var r;
+        try { r = JSON.parse(text); } catch (e) { r = { error: "something went wrong" }; }
+        undoNote = r.error ? "Could not undo: " + r.error
+            : r.restored === r.total ? "Done. " + r.restored + " put back."
+            : "Put back " + r.restored + " of " + r.total + ". The others have changed since.";
+        undoNoteTimer.restart();
+    }
     signal ask(string addr, string text)    // delegates listen and run the agent
     // clicking a goop offers Talk and Type, one on each side of it; with no microphone it goes straight to the typing box
     function clickGoop(addr) {
@@ -322,6 +356,7 @@ PanelWindow {
     mask: Region {
         item: win.dragging ? full : none
         Region { item: card }
+        Region { item: undoBar }
         Region { item: slot0 }
         Region { item: slot1 }
         Region { item: slot2 }
@@ -378,6 +413,7 @@ PanelWindow {
                     }
                     win.geo = g;
                     win.approvals = s.approvals || [];
+                    win.undos = s.undos || [];
                     // a closed window takes its goop with it (never mid-drag)
                     if (!win.dragging && !win.settling) {
                         var kept = win.perched.filter(function (a) { return g[a] !== undefined; });
@@ -436,6 +472,8 @@ PanelWindow {
     }
 
     Process { id: answerProc }
+    Process { id: undoProc; stdout: StdioCollector { onStreamFinished: win.undoDone(text) } }
+    Timer { id: undoNoteTimer; interval: 6000; onTriggered: win.undoNote = "" }
 
     // --- approval card: shows the whole action in plain words; nothing happens until Approve ---
     Item {
@@ -548,6 +586,45 @@ PanelWindow {
                     Text { id: approveLabel; anchors.centerIn: parent; text: "Yes, do it"; color: "#e4e4ea"; font.pixelSize: 13 }
                     MouseArea { id: approveMa; anchors.fill: parent; enabled: card.armed; hoverEnabled: true; onClicked: win.answerApproval(card.a.id, true) }
                 }
+            }
+        }
+    }
+
+    // --- Undo for the last move: beside the goop, clear of its bubble and cards ---
+    Item {
+        id: undoBar
+        readonly property var offer: win.undoNote === "" ? win.undoOffer : null
+        readonly property string addr: win.undoNote !== "" ? win.undoNoteAddr : (offer ? offer.address : "")
+        readonly property var spot: addr !== "" ? win.spotOf(addr) : null
+        readonly property bool shown: !!spot && spot.vis && !win.approval && win.chooseAddr !== addr && win.askAddr !== addr
+        visible: shown
+        width: shown ? undoRow.implicitWidth + 20 : 0
+        height: shown ? 34 : 0
+        x: spot ? (spot.x + 26 + width < win.width - 8 ? spot.x + 26 : Math.max(8, spot.x - 26 - width)) : 0
+        y: spot ? Math.max(2, spot.y - height / 2) : 0
+        Rectangle { anchors.fill: parent; radius: height / 2; color: "#f2161619"; border.width: 1; border.color: "#55555e" }
+        Row {
+            id: undoRow
+            anchors.centerIn: parent; spacing: 10
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: win.undoNote !== "" ? win.undoNote : (undoBar.offer ? "Moved " + undoBar.offer.count + " in " + undoBar.offer.folder : "")
+                textFormat: Text.PlainText
+                color: "#f0f0f4"; font.pixelSize: 13
+            }
+            Rectangle {
+                visible: !!undoBar.offer
+                width: undoLabel.implicitWidth + 24; height: 24; radius: 12
+                color: undoMa.containsMouse ? "#3a3a44" : "#2c2c33"
+                border.width: 1; border.color: "#6a6a74"
+                Text { id: undoLabel; anchors.centerIn: parent; text: "Undo"; color: "white"; font.pixelSize: 13; font.bold: true }
+                MouseArea { id: undoMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.runUndo(undoBar.offer) }
+            }
+            Text {
+                visible: !!undoBar.offer
+                anchors.verticalCenter: parent.verticalCenter
+                text: "✕"; color: "#9a9aa6"; font.pixelSize: 13
+                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: win.dropUndo(undoBar.offer.id) }
             }
         }
     }
