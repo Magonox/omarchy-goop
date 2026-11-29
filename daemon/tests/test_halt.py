@@ -36,9 +36,9 @@ class Cards(unittest.TestCase):
     def test_stop_answers_waiting_cards_no_and_removes_them(self):
         t, got = self.ask()
         other, _ = self.ask("0x2")
-        with mock.patch.object(halt, "descendants", return_value=[]):
+        # in real use the asking process is ended before its files are taken away; here the thread reads the "no" at that moment
+        with mock.patch.object(halt, "descendants", return_value=[]), mock.patch.object(halt, "end", lambda pids: t.join(5)):
             halt.cancel("0x1")
-        t.join(5)
         self.assertEqual(got, [False])
         self.assertEqual(halt.waiting_cards("0x1"), [])
         self.assertEqual(len(halt.waiting_cards("0x2")), 1)

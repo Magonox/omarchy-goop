@@ -110,7 +110,7 @@ PanelWindow {
     property bool gooEnabled: true
     onGooEnabledChanged: if (!gooEnabled) {
         stopSpeech(); askAddr = ""; chooseAddr = ""; wizardOpen = false;
-        ttsReady = false; sttWanted = false; sttReady = false; sttWantListen = false;
+        ttsReady = false; sttWanted = false; sttReady = false; sttWantListen = false; sttState = "idle"; sttNote = "";
     }
     readonly property bool animLive: animations === "full"
     readonly property bool animEyes: animations !== "off"
@@ -124,7 +124,7 @@ PanelWindow {
     onWantWizardChanged: if (wantWizard && !wizardShown) { wizardShown = true; wizardOpen = true; }
     function reloadVoice() {          // after setup installed the voice: start the voice and microphone processes again so they find it
         ttsReady = false; tts.running = false; voiceRestart.start();
-        sttWanted = false; sttReady = false; sttWantListen = false;
+        sttWanted = false; sttReady = false; sttWantListen = false; sttState = "idle"; sttNote = "";    // "off" must not outlive an install
     }
     Timer { id: voiceRestart; interval: 500; onTriggered: tts.running = true }
     property string provider: "claude"
@@ -185,6 +185,7 @@ PanelWindow {
     property string sttState: "idle"        // idle | listening | off (the speech process said it is not available)
     property string chooseAddr: ""          // goop whose Talk / Type buttons are showing
     property real sttLevel: 0
+    property string sttNote: ""             // what to tell the person after listening came to nothing
     property int sttAutoSend: 1500          // ms the heard text stays on screen before it is sent (0 = wait for Enter)
     signal sttPartial(string text)
     signal sttFinal(string text)
@@ -192,10 +193,23 @@ PanelWindow {
     Timer { id: sttIdle; interval: 180000; onTriggered: { win.sttWanted = false; win.sttReady = false; win.sttWantListen = false; } }
     onAskAddrChanged: if (askAddr === "" && chooseAddr === "") sttIdle.restart()
     onChooseAddrChanged: if (askAddr === "" && chooseAddr === "") sttIdle.restart()
+    // the speech process is missing, died or never got ready: say so by offering typing, instead of "Starting the microphone..." for ever
+    function sttFailed(why) {
+        console.log("GOOP stt unavailable:", why);
+        sttState = "off"; sttReady = false; sttWantListen = false; sttLevel = 0;
+        sttWanted = false;
+        if (chooseAddr !== "") { var a = chooseAddr; chooseAddr = ""; askAddr = a; }      // no microphone: go straight to typing
+    }
+    Timer {     // loading takes a second or two; this long means it is not coming
+        interval: 30000
+        running: win.gooEnabled && win.sttEnabled && win.sttWanted && !win.sttReady && win.sttState !== "off"
+        onTriggered: win.sttFailed("not ready after 30 seconds")
+    }
     function sttWrite(o) { if (sttReady) stt.write(JSON.stringify(o) + "\n"); }
     function startListening() {
         sttIdle.stop();
         if (!sttEnabled) return;
+        sttNote = "";
         sttWanted = true;
         if (sttReady) { sttWantListen = false; sttWrite({ cmd: "listen", address: askAddr }); } else sttWantListen = true;
     }
@@ -205,16 +219,16 @@ PanelWindow {
         var e;
         try { e = JSON.parse(line); } catch (x) { return; }
         if (e.type === "ready") { sttReady = true; sttState = "idle"; if (sttWantListen) startListening(); }
-        else if (e.type === "unavailable" || e.type === "disabled") {
-            sttReady = false; sttState = "off"; sttWantListen = false; console.log("GOOP stt:", e.type, e.why || "");
-            if (chooseAddr !== "") { var a = chooseAddr; chooseAddr = ""; askAddr = a; }      // no microphone: go straight to typing
-        }
-        else if (e.type === "listening") sttState = "listening";
+        else if (e.type === "unavailable" || e.type === "disabled") sttFailed(e.why || e.type);
+        else if (e.type === "listening") { sttState = "listening"; sttNote = ""; }
         else if (e.type === "level") sttLevel = e.v;
         else if (e.type === "partial") sttPartial(e.text);
-        else if (e.type === "final") sttFinal(e.text);
+        else if (e.type === "final") {
+            if (String(e.text || "").trim() === "") sttNote = "I did not hear anything. Try the mic again, or type.";
+            sttFinal(e.text);
+        }
         else if (e.type === "idle") { sttState = "idle"; sttLevel = 0; }
-        else if (e.type === "error") { sttState = "idle"; sttLevel = 0; console.log("GOOP stt error:", e.why); }
+        else if (e.type === "error") { sttState = "idle"; sttLevel = 0; sttNote = "The microphone did not work. Type your question."; console.log("GOOP stt error:", e.why); }
     }
     property var approvals: []              // actions waiting for the user's Approve/Deny (from the daemon)
     property var answered: ({})             // ids already answered, so a stale poll cannot bring a card back
@@ -277,7 +291,7 @@ PanelWindow {
         else openAsk(addr, false);
     }
     function openAsk(addr, voice) {
-        chooseAddr = ""; stopSpeech(); askAddr = addr;
+        chooseAddr = ""; stopSpeech(); sttNote = ""; askAddr = addr;
         if (voice) startListening();
     }
     function speak(addr, text) {
@@ -495,6 +509,8 @@ PanelWindow {
         running: win.gooEnabled && win.sttEnabled && win.sttWanted
         stdinEnabled: true
         command: [root.venvPython, root.daemon + "/stt_server.py"]
+        // a program that is not there gives no "started" and no "exited": only this changes
+        onRunningChanged: if (!running && win.gooEnabled && win.sttEnabled && win.sttWanted) win.sttFailed("the speech program stopped or could not start")
         stdout: SplitParser { onRead: line => win.sttEvent(line) }
         stderr: StdioCollector { onStreamFinished: if (text) console.log("STT-ERR:", text) }
     }
@@ -1245,7 +1261,8 @@ PanelWindow {
         readonly property bool listening: win.sttState === "listening"
         readonly property color accent: win.colorOf(win.askAddr)
         readonly property real pad: voice ? 42 : 12
-        readonly property string hint: !voice ? "Ask this goop..."
+        readonly property string hint: !voice ? (win.sttEnabled ? "I can't hear you yet. Type your question." : "Ask this goop...")
+                                     : win.sttNote !== "" ? win.sttNote
                                      : listening ? "Listening... just talk"
                                      : !win.sttReady ? "Starting the microphone..."
                                      : "Type, or click the mic to talk"
