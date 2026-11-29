@@ -9,10 +9,10 @@ question can be private. The stdin line is {"command": "..."}.
 
 Context is built fresh from the window at ask time. A window on the privacy deny list is never sent anywhere.
 """
-import argparse, json, os, sys, traceback
+import argparse, json, os, signal, sys, threading, traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from goop import access, approvals, config, errors, hypr, packet, private, risk  # noqa: E402
+from goop import access, approvals, config, errors, halt, hypr, packet, private, risk  # noqa: E402
 from goop.agent import events, prompt, registry  # noqa: E402
 from goop.agent.base import AgentRequest  # noqa: E402
 
@@ -21,8 +21,29 @@ RUN_DIR = os.path.expanduser("~/.cache/goop/run")
 LAST = os.path.expanduser("~/.cache/goop/last_response.md")
 
 
-def emit(ev):
-    print(json.dumps(ev), flush=True)
+_output = threading.Lock()
+_over = threading.Event()                    # the time limit has spoken: nothing more may be said
+
+
+def emit(ev, last=False):
+    with _output:
+        if _over.is_set():
+            return
+        if last:
+            _over.set()
+        print(json.dumps(ev), flush=True)
+
+
+def too_slow(address, provider):
+    emit(errors.plain("the model took too long to answer", provider), last=True)
+    halt.cancel(address)
+    os._exit(0)                              # the main thread may be stuck waiting on the model
+
+
+def stop(address):
+    """The Stop button, or the shell closing: end everything this question started."""
+    halt.cancel(address)
+    os._exit(0)
 
 
 def read_command(args, stdin):
@@ -70,6 +91,8 @@ def main():
     ap.add_argument("--provider")
     a = ap.parse_args()
 
+    if a.stdin:                              # the shell's Stop button sends SIGTERM
+        signal.signal(signal.SIGTERM, lambda *_: stop(a.address))
     if not config.is_enabled():
         return emit(errors.plain("goop is turned off"))
     try:
@@ -90,6 +113,15 @@ def main():
     except ValueError as e:
         return emit(errors.plain(str(e)))
 
+    limit = halt.Limit(a.address, halt.seconds(cfg), lambda: too_slow(a.address, provider))
+    try:
+        answer(a, cfg, provider, window, command)
+    finally:
+        limit.close()
+
+
+def answer(a, cfg, provider, window, command):
+    """From a checked window to the model's reply."""
     pkt = packet.build(window, shots=False)
     if pkt["app_type"] == "denied":          # the page's own address or title is on the list, though the window's title was not
         return emit(errors.plain("this page is on the privacy deny list"))

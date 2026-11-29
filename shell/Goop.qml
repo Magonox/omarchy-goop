@@ -339,6 +339,7 @@ PanelWindow {
         wizardWin.step = 1;
         wizardWin.refresh();
     }
+    signal stopQuestion(string addr)
     signal injectError(string addr, string text, bool fix)
     signal injectReply(string addr, string text)   // test hooks (IPC): show a reply / press a button without the agent or a mouse
     signal offerAnswered(string addr, bool yes)
@@ -700,7 +701,7 @@ PanelWindow {
                 ({ thinking: 0.55, startled: 0.9, happy: 0.4, error: 0.3 })[win.moodOf(modelData)] || 0)
             property real energyS: energy
             Behavior on energyS { NumberAnimation { duration: 300 } }
-            readonly property var shownRow: chips.visible ? chips : (errorRow.visible ? errorRow : null)
+            readonly property var shownRow: chips.visible ? chips : (errorRow.visible ? errorRow : (stopRow.visible ? stopRow : null))
             readonly property var chipGeo: shownRow ? ({ x: gp.x + shownRow.x, y: gp.y + shownRow.y, w: shownRow.width, h: shownRow.height }) : null
             onChipGeoChanged: win.setChipRect(modelData, chipGeo)
             Component.onDestruction: win.setChipRect(modelData, null)
@@ -726,6 +727,7 @@ PanelWindow {
             property bool errorFix: false
             function run(t) {
                 if (busy) { bubble = "still thinking..."; return; }
+                if (agent.running) return;                       // a stopped question is still closing down (about a second)
                 errorShown = false;
                 if (win.speakingAddr === modelData) win.stopSpeech();
                 busy = true;
@@ -740,6 +742,18 @@ PanelWindow {
                 agent.pendingQuestion = JSON.stringify({ command: t }) + "\n";
                 agent.command = cmd;
                 agent.running = true;
+            }
+            // the Stop button: the daemon ends the AI, answers any waiting card "no", and nothing more is shown
+            function stop() {
+                if (!busy) return;
+                busy = false;
+                offer = null;
+                agent.running = false;
+                if (win.speakingAddr === modelData) win.stopSpeech();
+                win.setMood(modelData, "idle", 100);
+                bubble = "Okay, I stopped.";
+                fade.interval = 4000;
+                fade.restart();
             }
             function showReply(t) {
                 busy = false;
@@ -782,6 +796,7 @@ PanelWindow {
             function handleEvent(line) {
                 var e;
                 try { e = JSON.parse(line); } catch (x) { return; }
+                if (!busy) return;                               // late lines from a stopped question
                 if (e.type === "start" || e.type === "thinking") {
                     win.setMood(modelData, "thinking", 600000);
                 } else if (e.type === "tool_use") {
@@ -810,6 +825,7 @@ PanelWindow {
             Connections {
                 target: win
                 function onAsk(addr, text) { if (addr === modelData) gp.run(text); }
+                function onStopQuestion(addr) { if (addr === modelData) gp.stop(); }
                 function onInjectError(addr, text, fix) { if (addr === modelData) gp.fail(text, fix); }
                 function onInjectReply(addr, text) { if (addr === modelData) gp.showReply(text); }
                 function onOfferAnswered(addr, yes) { if (addr === modelData) gp.answerOffer(yes); }
@@ -914,6 +930,21 @@ PanelWindow {
                     border.width: 1; border.color: "#44444c"
                     Text { id: noLabel; anchors.centerIn: parent; text: gp.offer ? gp.offer.no : ""; color: "#d0d0d6"; font.pixelSize: 12 }
                     MouseArea { id: noMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: gp.answerOffer(false) }
+                }
+            }
+
+            // --- while it works: Stop ---
+            Row {
+                id: stopRow
+                visible: bub.visible && gp.busy && !win.dragging && !win.settling
+                x: bub.x
+                y: bub.y + bub.height + 6
+                Rectangle {
+                    width: stopLabel.implicitWidth + 28; height: 28; radius: 14
+                    color: stopMa.containsMouse ? "#2c2c33" : "#e6151518"
+                    border.width: 1; border.color: "#6a6a74"
+                    Text { id: stopLabel; anchors.centerIn: parent; text: "Stop"; color: "#f0f0f4"; font.pixelSize: 13 }
+                    MouseArea { id: stopMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: gp.stop() }
                 }
             }
 
@@ -1129,6 +1160,7 @@ PanelWindow {
         // The 3D version runs as its own program: a failure inside Qt Quick 3D must never be able to take down the shell (it once did).
         function explain3d(name: string): void { Quickshell.execDetached([root.here + "/../bin/goop-explain", name]); }
         function reply(addr: string, text: string): void { win.injectReply(addr, text); }
+        function stop(addr: string): void { win.stopQuestion(addr); }                 // what the Stop button does
         function failure(addr: string, text: string, fix: bool): void { win.injectError(addr, text, fix); }     // show an error bubble (testing)
         function answer(addr: string, yes: bool): void { win.offerAnswered(addr, yes); }
         function openAsk(addr: string): void { win.openAsk(addr, false); }          // the typing box

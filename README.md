@@ -136,7 +136,7 @@ Goops cost about 7% of one CPU core in the default **Full** mode (liquid wobble,
 
 ## Configuration
 
-Everything in the panel and the setup card is saved to `~/.config/goop/config.json` and applies instantly. Other keys: `tts.speed`, `stt.model` (`tiny`, `small`, `medium`), `stt.auto_send_ms`, `explain_model`, `explain_part_effort`, `deny_classes`, `deny_title_regex`. `bin/goopctl config get [key]` and `config set <key> <value>` read and write it.
+Everything in the panel and the setup card is saved to `~/.config/goop/config.json` and applies instantly. Other keys: `tts.speed`, `stt.model` (`tiny`, `small`, `medium`), `stt.auto_send_ms`, `question_timeout` (seconds the AI may work on one question, 180 by default; time a card waits for you does not count), `explain_model`, `explain_part_effort`, `deny_classes`, `deny_title_regex`. `bin/goopctl config get [key]` and `config set <key> <value>` read and write it.
 
 ## Troubleshooting
 
