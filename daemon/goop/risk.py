@@ -11,7 +11,12 @@ _RISKS = [
     (r"\b(pacman|yay|paru|pip3?|npm|npx|cargo)\b", "It installs or removes software."),
     (r"\b(chmod|chown)\b", "It changes who is allowed to use files."),
     (r"\b(shutdown|reboot|poweroff|kill|pkill|killall|systemctl)\b", "It can close programs or turn the computer off."),
-    (r"(?<![0-9&>])>(?![>&])|\b(mv|cp)\b", "It can replace files that are already there."),
+    (r"\bgit\b.*\b(reset|clean|restore|checkout|rm)\b", "It can throw away work in this project."),
+    (r"\bgit\b.*\bpush\b", "It sends your work over the internet and can replace what is there."),
+    (r"\bcrontab\b", "It changes what the computer runs by itself."),
+    (r"(^|[;&|]\s*)((bash|sh|zsh|fish|source|python3?|perl|ruby|node)\s+\S|\.\s+\S|\.{0,2}/\S)",
+     "It runs a program or script, which can do anything you can do."),
+    (r"(&>|(?<![>&])>)(?![>&])(?!\s*/dev/null)|\b(mv|cp)\b", "It can replace files that are already there."),
 ]
 
 MEANING = {

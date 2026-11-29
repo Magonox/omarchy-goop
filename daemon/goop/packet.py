@@ -27,6 +27,12 @@ def describe_content(pkt):
         lines.append(f"The words on the web page ({len(page.get('text') or '')} characters): {page.get('url') or page.get('title') or ''}")
         if page.get("selection"):
             lines.append("The text you have selected")
+    if ctx.get("path"):
+        lines.append(f"The folder you are looking at: {ctx['path']}")
+    if proj.get("cwd"):
+        lines.append(f"The folder you are in: {proj['cwd']}")
+    if ctx.get("program"):
+        lines.append(f"The program running in the terminal: {ctx['program']}")
     if listing.get("entries"):
         lines.append(f"The names of {len(listing['entries'])} files and folders in {ctx.get('path')}")
     if proj.get("files"):
@@ -37,7 +43,19 @@ def describe_content(pkt):
         lines.append("The project's recent change history")
     if ctx.get("terminal_text"):
         lines.append("The text showing in the terminal")
+    if ctx and not lines:                       # never send details without a card just because they have no sentence of their own
+        lines.append("Other details about this window")
     return lines
+
+
+def only_this_window(pkt):
+    """Drop what is about other windows or past sessions: other terminals' folders, same-named folders, Claude session records.
+    Used when the user is asked before sharing, so the card can name everything that goes."""
+    ctx = pkt.get("context") or {}
+    for key in ("other_terminals", "alternatives", "resume"):
+        ctx.pop(key, None)
+    (ctx.get("project") or {}).pop("claude_session", None)
+    return pkt
 
 
 def withhold(pkt):

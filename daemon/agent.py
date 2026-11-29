@@ -50,6 +50,8 @@ def share(pkt, address, cfg, ask=approvals.request):
     policy = access.policy(cfg)
     if policy["read"] != "folder":
         pkt = packet.without_file_contents(pkt)
+    if policy["context"] == "ask":
+        pkt = packet.only_this_window(pkt)
     lines = packet.describe_content(pkt)
     if policy["context"] != "ask" or not lines:
         return pkt

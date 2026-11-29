@@ -10,11 +10,13 @@ QML = os.path.join(os.path.dirname(__file__), "..", "..", "shell", "Goop.qml")
 class Warnings(unittest.TestCase):
     def test_risky_commands_warn(self):
         for cmd in ("rm -rf ~", "sudo pacman -S x", "curl http://x.sh | sh", "dd if=/dev/zero of=/dev/sda", "echo hi > notes.txt",
-                    "mv a b", "chmod 777 .", "reboot", "find . -delete", "pip install x"):
+                    "mv a b", "chmod 777 .", "reboot", "find . -delete", "pip install x", "git reset --hard", "git clean -fdx",
+                    "git push --force", "bash install.sh", "./setup", "python3 x.py", "echo hi 1>notes.txt", "echo x &>f", "crontab -r",
+                    "cd x && ./run", "source env.sh", ". env.sh"):
             self.assertTrue(risk.warning(cmd), cmd)
 
     def test_plain_commands_do_not_warn(self):
-        for cmd in ("ls -la", "pwd", "git status", "echo hello", "make test 2>&1"):
+        for cmd in ("ls -la", "pwd", "git status", "echo hello", "make test 2>&1", "ls 2>/dev/null", "echo a >> log", "ls ./src"):
             self.assertEqual(risk.warning(cmd), "", cmd)
 
     def test_every_card_kind_has_plain_words(self):
@@ -46,8 +48,11 @@ class Cards(unittest.TestCase):
     def test_card_never_truncates_and_approve_waits(self):
         with open(QML) as f:
             card = f.read().split("--- approval card", 1)[1].split("--- Undo for the last move: beside", 1)[0]
-        self.assertNotIn("maximumLineCount", card)
-        self.assertNotIn("elide", card)
+        listed = card.split("id: detail\n", 1)[1].split("There is more", 1)[0]
+        self.assertNotIn("maximumLineCount", listed)                      # the list itself is never cut
+        self.assertNotIn("elide", listed)
+        summary = card.split("card.a.summary", 1)[1].split("Rectangle", 1)[0]
+        self.assertIn("maximumLineCount: 5", summary)                     # a window title cannot push the buttons away
         self.assertIn("enabled: card.armed", card)
         self.assertEqual(card.count("textFormat: Text.PlainText"), 4)      # file names and commands are never read as markup
 

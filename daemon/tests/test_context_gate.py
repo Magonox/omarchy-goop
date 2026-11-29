@@ -45,6 +45,33 @@ class Share(unittest.TestCase):
         self.assertIn("SECRET-NAME", str(pkt))
 
 
+class NothingSlipsPast(unittest.TestCase):
+    def ask_all(self, context):
+        ask = mock.Mock(return_value=False)
+        pkt = copy.deepcopy(PKT) | {"context": context}
+        out = agent.share(pkt, "0x1", {**CFG, "access": "ask_all"}, ask=ask)
+        return out, ask
+
+    def test_an_empty_folder_still_asks_and_names_it(self):
+        out, ask = self.ask_all({"program": None, "project": {"cwd": "/home/x/secret-project", "files": [], "markers": []}})
+        self.assertIn("/home/x/secret-project", ask.call_args.args[3])
+        self.assertNotIn("secret-project", str(out["context"]))
+
+    def test_details_without_a_sentence_still_ask(self):
+        _, ask = self.ask_all({"something_new": 1})
+        ask.assert_called_once()
+
+    def test_other_windows_are_never_sent_even_after_yes(self):
+        context = {"project": {"cwd": "/p", "claude_session": {"path": "/OTHER-SESSION"}}, "other_terminals": ["/OTHER-TERMINAL"],
+                   "alternatives": ["/OTHER-FOLDER"], "resume": {"cwd": "/OTHER-RESUME"}}
+        out = agent.share(copy.deepcopy(PKT) | {"context": context}, "0x1", {**CFG, "access": "ask_all"}, ask=lambda *a, **k: True)
+        self.assertNotIn("OTHER", str(out))
+
+    def test_no_card_when_only_the_name_would_go(self):
+        _, ask = self.ask_all({})
+        ask.assert_not_called()
+
+
 class DenyList(unittest.TestCase):
     PAGE = {"ok": True, "title": "Welcome", "url": "https://www.mybank.example/account", "text": "BALANCE"}
 

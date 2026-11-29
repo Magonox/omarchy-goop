@@ -516,7 +516,8 @@ PanelWindow {
                 text: card.a ? card.a.summary : ""
                 textFormat: Text.PlainText
                 color: "#b9b9c2"; font.pixelSize: 12
-                wrapMode: Text.Wrap
+                // may hold a window title, which a web page chooses: capped, so it can never push the buttons off the screen
+                wrapMode: Text.Wrap; maximumLineCount: 5; elide: Text.ElideRight
             }
             Rectangle {
                 visible: !!card.a && !!card.a.warning

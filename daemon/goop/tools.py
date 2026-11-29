@@ -52,8 +52,11 @@ def window_info(address, args=None):
 def read_context(address, args=None):
     w, _ = _window(address)
     pkt = packet.build(w, shots=False)
+    ask = access.policy()["context"] == "ask"
+    if ask:
+        pkt = packet.only_this_window(pkt)
     lines = packet.describe_content(pkt)
-    if access.policy()["context"] == "ask" and lines:
+    if ask and lines:
         _approve(address, "context", "Read what is in this window again?", "\n".join(lines))
     if access.policy()["read"] != "folder":
         pkt = packet.without_file_contents(pkt)
