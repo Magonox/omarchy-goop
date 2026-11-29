@@ -108,7 +108,7 @@ def main():
 
     req = AgentRequest(
         command=command, packet=pkt, window_address=a.address,
-        system=prompt.system_for(access.level(cfg), lessons=access.explainers(cfg) != "never"), prompt=prompt.user_prompt(pkt, command),
+        system=prompt.system_for(access.level(cfg), lessons=access.explainers(cfg) != "never", young=cfg.get("young_user") is True), prompt=prompt.user_prompt(pkt, command),
         session=a.session, cwd=project_cwd or RUN_DIR, mcp_config=mcp,
         model=cfg.get("model"), read_paths=native_reads,
     )

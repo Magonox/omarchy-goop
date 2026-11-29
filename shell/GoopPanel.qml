@@ -22,7 +22,7 @@ Panel {
   readonly property string pluginDir: Qt.resolvedUrl("GoopPanel.qml").toString().replace("file://", "").replace(/\/[^\/]*$/, "") + "/.."
 
   // live state, published by the overlay (see Goop.qml) to a file the panel watches
-  property var st: ({ enabled: true, goops: 0, voiceReady: false, muted: false, animations: "full", provider: "claude", access: "ask", explainers: "offer", voiceInput: true })
+  property var st: ({ enabled: true, goops: 0, voiceReady: false, muted: false, animations: "full", provider: "claude", access: "ask", explainers: "offer", voiceInput: true, youngUser: false })
   FileView {
     path: Quickshell.env("HOME") + "/.cache/goop/status.json"
     watchChanges: true
@@ -242,6 +242,15 @@ Panel {
             text: root.st.access === "look" ? "Goop can see and read, but never change anything."
                 : root.st.access === "ask_all" ? "Goop asks before it looks at anything or does anything."
                 : "Goop asks before it acts. Plain read-only commands (ls, cd, pwd) run at once."
+          }
+          Toggle {
+            width: parent.width
+            label: "Young user"
+            description: "Kid-friendly answers. A guide for the AI, not a filter or a lock"
+            checked: !!root.st.youngUser
+            foreground: root.fg
+            fontFamily: root.fontFamily
+            onClicked: root.change("young_user", root.st.youngUser ? "false" : "true")
           }
         }
 

@@ -25,7 +25,7 @@ PanelWindow {
 
     visible: app.wizardOpen
     implicitWidth: 580
-    implicitHeight: 524
+    implicitHeight: 566
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
@@ -265,6 +265,15 @@ PanelWindow {
                     { k: "look", t: "Look only", d: "It can see and read, but never change anything." }
                 ]
                 delegate: Choice { required property var modelData; title: modelData.t; note: modelData.d; selected: wz.app.access === modelData.k; onPicked: wz.set("access", modelData.k) }
+            }
+            Row {
+                width: parent.width; spacing: 12
+                Column {
+                    width: parent.width - 60; spacing: 1
+                    Text { text: "A young person will use Goop"; color: wz.ink; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    Text { text: "Kid-friendly answers. A guide for the AI, not a filter."; color: wz.dim; font.pixelSize: 11 }
+                }
+                Switch { on: wz.app.youngUser; onToggled: wz.set("young_user", wz.app.youngUser ? "false" : "true") }
             }
             Item { width: 1; height: 4 }
             Text { text: "3D LESSONS"; color: wz.dim; font.pixelSize: 11; font.letterSpacing: 1 }

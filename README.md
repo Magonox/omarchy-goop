@@ -100,6 +100,8 @@ Goop is good at *explaining how things work*, for yourself, a class or a curious
 
 **Voice.** Speaking (Piper) and listening (Moonshine) run on your CPU. The microphone opens only while you are talking, is never recorded to disk, and its audio is never sent anywhere.
 
+**Young user** (setup card or panel, off by default) tells the AI the person may be a child: simple words, child-suitable content, no personal details, ask a grown-up. It guides the AI but is not a content filter or a parental lock, and anyone at the computer can switch it off.
+
 **Access level** (setup card or panel): *Ask first* (default) shows a card before any action; *Ask for everything* adds a card before anything in a window (page text, file names, project notes) is sent, and for every file read, folder listing and screenshot; *Look only* cannot change anything. A privacy block list (password managers, anything titled "bank", "password"...) is never read or captured.
 
 **The page reader (Chromium extension).** It needs permission to read pages (`tabs`, `scripting`, access to all sites) because Chromium offers no narrower way to read the page you ask about. It does nothing until a goop asks for the page you are on, sends that one tab's text to Goop over a private socket on this computer, and keeps nothing. It is off in incognito windows. Read its entire source in `browser/pagereader/` (one 62-line script). The installer adds it to the `--load-extension` list in `~/.config/chromium-flags.conf` (after backing that file up) and writes a native-messaging host file. Remove it with `bin/goop-install-pagereader --uninstall`.

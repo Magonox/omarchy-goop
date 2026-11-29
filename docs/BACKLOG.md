@@ -39,7 +39,7 @@ Claude consumer accounts require age 18+ and cannot be shared; the grown-up page
 |---|---|---|---|
 | K1 | Approval card shows everything and explains it | doing | Built and tested; not yet checked on screen. Full list (scrolls), plain sentence, warning for risky commands, Deny as the safe default, Approve armed after a short delay. |
 | K3 | Automatic context follows the access level and the URL deny list | doing | `packet.py` sends window and page text with no card today. |
-| K4 | "Young user" setting | todo | Age-appropriate instructions in `agent/prompt.py`, on when chosen in the wizard. |
+| K4 | "Young user" setting | doing | Age-appropriate instructions in `agent/prompt.py`, on when chosen in the wizard. |
 | W1 | Never stuck | todo | Goop and wizard with no windows open; "Bring my goop here"; real readiness check (signed in, reachable, test reply); plain errors with a "Fix it" button (Q5); question timeout and Stop; microphone hang (untested); readable install failures. |
 | W2 | Connect a model (A1) | todo | `presets.py` and `connect.py`: Claude, OpenAI, Gemini, Grok, OpenRouter, Ollama, LM Studio, custom; key in a 0600 file, never argv; each route tested for real or labelled experimental. |
 | W3 | New wizard pages | todo | Meet Goop (it is an AI and can be wrong), Ask a grown-up, Voice, How careful, Try it (real answer, practice card, sample lesson). Large text, plain words. Password installs through `omarchy-pkg-add` in the floating terminal. Includes animation level advice. Page drafts: [`design/onboarding-wizard.md`](design/onboarding-wizard.md). |

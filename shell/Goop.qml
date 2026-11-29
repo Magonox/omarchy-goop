@@ -16,7 +16,7 @@ Scope {
     // shell facades), so the live state is published to a small file that the panel watches.
     // A string, so it only "changes" when the state really does (an object would re-fire on every dependency re-evaluation).
     readonly property string statusJson: JSON.stringify({ goops: win.perched.length, voiceReady: win.ttsReady, muted: win.muted,
-                                                          animations: win.animations, enabled: win.gooEnabled, provider: win.provider, access: win.access, explainers: win.explainers, voiceInput: win.sttEnabled })
+                                                          animations: win.animations, enabled: win.gooEnabled, provider: win.provider, access: win.access, explainers: win.explainers, voiceInput: win.sttEnabled, youngUser: win.youngUser })
     readonly property string statusPath: Quickshell.env("HOME") + "/.cache/goop/status.json"
     onStatusJsonChanged: statusWrite.restart()
     Timer {
@@ -100,6 +100,7 @@ PanelWindow {
     }
     Timer { id: voiceRestart; interval: 500; onTriggered: tts.running = true }
     property string provider: "claude"
+    property bool youngUser: false         // the person may be a child: the daemon adds age-appropriate instructions to the agent
     property string explainers: "offer"    // 3D lessons: offer (a card asks first) | auto | never (enforced in the daemon)
     property string access: "ask"          // look | ask | ask_all (enforced in the daemon; shown in the settings panel)
     function setMuted(on) {
@@ -117,6 +118,7 @@ PanelWindow {
             if (setupVersion >= 1) { wizardOpen = false; wizardShown = false; }         // finished: it may open again when the panel resets setup_version to 0
             access = (c.access === "look" || c.access === "ask_all") ? c.access : "ask";
             explainers = (c.explainers === "auto" || c.explainers === "never") ? c.explainers : "offer";
+            youngUser = c.young_user === true;
             sttEnabled = !(c.stt && c.stt.enabled === false);
             sttAutoSend = (c.stt && c.stt.auto_send_ms !== undefined) ? c.stt.auto_send_ms : 1500;
             setMuted(!!(c.tts && c.tts.muted));      // muting from the panel (or goopctl) is saved, so it survives a restart
