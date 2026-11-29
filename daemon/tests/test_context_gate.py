@@ -1,5 +1,5 @@
 """K3: what of a window reaches the model, by the access setting and the privacy block list."""
-import copy, functools, sys, tempfile, unittest
+import copy, functools, json, os, sys, tempfile, unittest
 from unittest import mock
 
 import agent
@@ -72,6 +72,22 @@ class NothingSlipsPast(unittest.TestCase):
         ask.assert_not_called()
 
 
+class AfterNo(unittest.TestCase):
+    def test_looking_tools_refuse_without_a_card(self):
+        with mock.patch.dict(os.environ, {packet.NOT_SHARED: "1"}), mock.patch.object(tools, "_audit"), \
+                mock.patch.object(tools.approvals, "request") as card:
+            for name in sorted(tools.LOOKING):
+                with self.assertRaisesRegex(tools.ToolError, "said no", msg=name):
+                    tools.call(name, "0x1")
+        card.assert_not_called()
+        self.assertTrue(tools.LOOKING <= set(tools.TOOLS))
+
+    def test_the_card_names_a_home_folder_once_and_short(self):
+        cwd = os.path.join(os.path.expanduser("~"), "homework")
+        lines = packet.describe_content({"context": {"project": {"cwd": cwd, "files": ["a", "b"]}}})
+        self.assertEqual(lines, ["The folder you are in: ~/homework", "The names of 2 files and folders in it"])
+
+
 class DenyList(unittest.TestCase):
     PAGE = {"ok": True, "title": "Welcome", "url": "https://www.mybank.example/account", "text": "BALANCE"}
 
@@ -119,7 +135,7 @@ class WholeQuestion(unittest.TestCase):
         window = {"address": "0x1", "class": "foot", "title": "t", "mapped": True}
         pkt = copy.deepcopy(PKT)
         pkt["context"]["project"]["is_project"] = True
-        with tempfile.TemporaryDirectory() as tmp, \
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ), \
                 mock.patch.object(config, "load", return_value={**CFG, "access": "ask_all"}), \
                 mock.patch.object(agent.hypr, "snapshot", return_value=([window], [1])), \
                 mock.patch.object(agent.registry, "get", return_value=Fake()), \
@@ -130,8 +146,11 @@ class WholeQuestion(unittest.TestCase):
                 mock.patch.object(agent, "emit"), \
                 mock.patch.object(agent, "share", functools.partial(agent.share, ask=lambda *a, **k: False)):
             agent.main()
+            with open(seen[0].mcp_config) as f:
+                mcp = json.load(f)
         req, = seen
         self.assertNotIn("SECRET", req.prompt)
         self.assertIn("hello", req.prompt)
         self.assertEqual(req.cwd, tmp)              # not the project folder: Claude would read its notes file itself
         self.assertFalse(req.read_paths)
+        self.assertIn(packet.NOT_SHARED, mcp["mcpServers"]["goop"]["env"])      # and the tool server is told too

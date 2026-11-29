@@ -1,5 +1,5 @@
 """Assemble the context packet for a dropped-on window."""
-import time
+import os, time
 
 from . import classify, config, proc, screenshot
 from .adapters import browser, folder, terminal
@@ -19,6 +19,19 @@ def denied(pkt):
     return pkt | {"app_type": "denied", "adapter": None, "confidence": "high", "context": {}, "screenshot": None, "notes": [DENIED_NOTE]}
 
 
+NOT_SHARED = "GOOP_NOT_SHARED"           # set for the rest of one question after "No" to the sharing card; tools.py refuses to look then
+
+
+def short_path(path):
+    """A path as a card shows it: ~ for the home folder."""
+    home = os.path.expanduser("~")
+    return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
+
+
+def withheld(pkt):
+    return pkt.get("notes") == [WITHHELD_NOTE]
+
+
 def describe_content(pkt):
     """What sending this packet would share, in plain words, one line each. Empty when there is nothing beyond the window's name."""
     ctx, lines = pkt.get("context") or {}, []
@@ -28,15 +41,15 @@ def describe_content(pkt):
         if page.get("selection"):
             lines.append("The text you have selected")
     if ctx.get("path"):
-        lines.append(f"The folder you are looking at: {ctx['path']}")
+        lines.append(f"The folder you are looking at: {short_path(ctx['path'])}")
     if proj.get("cwd"):
-        lines.append(f"The folder you are in: {proj['cwd']}")
+        lines.append(f"The folder you are in: {short_path(proj['cwd'])}")
     if ctx.get("program"):
         lines.append(f"The program running in the terminal: {ctx['program']}")
     if listing.get("entries"):
-        lines.append(f"The names of {len(listing['entries'])} files and folders in {ctx.get('path')}")
+        lines.append(f"The names of {len(listing['entries'])} files and folders in it")
     if proj.get("files"):
-        lines.append(f"The names of {len(proj['files'])} files and folders in {proj.get('cwd')}")
+        lines.append(f"The names of {len(proj['files'])} files and folders in it")
     if proj.get("claude_md"):
         lines.append("The project's notes file (CLAUDE.md)")
     if proj.get("git"):

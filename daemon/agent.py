@@ -98,13 +98,16 @@ def main():
     project_cwd = proj.get("cwd") if proj.get("is_project") and access.policy(cfg)["read"] == "folder" else None
     emit(events.start(provider.name, pkt["app_type"]))
     pkt = share(pkt, a.address, cfg)
+    refused = {packet.NOT_SHARED: "1"} if packet.withheld(pkt) else {}     # "No" holds for the whole question, tools included
+    os.environ.pop(packet.NOT_SHARED, None)
+    os.environ.update(refused)                                             # tools that run in this process (OpenAI-compatible providers)
     native_reads = native_reads_allowed(project_cwd, cfg)
     private.makedirs(RUN_DIR)
 
     mcp = os.path.join(RUN_DIR, f"mcp-{a.address}.json")
     with private.open_file(mcp) as f:
         json.dump({"mcpServers": {"goop": {"command": sys.executable, "args": [os.path.join(HERE, "mcp_server.py")],
-                                           "env": {"GOOP_WINDOW": a.address}}}}, f)
+                                           "env": {"GOOP_WINDOW": a.address, **refused}}}}, f)
 
     req = AgentRequest(
         command=command, packet=pkt, window_address=a.address,

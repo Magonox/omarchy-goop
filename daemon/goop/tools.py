@@ -276,7 +276,7 @@ def list_files(address, args):
     """List a folder inside the one this window shows."""
     root = _scope(address)
     if access.policy()["context"] == "ask":
-        _approve(address, "list", "List the files in this folder?", f"{_short(root)}  ({(args or {}).get('path', '.')})")
+        _approve(address, "list", "List the files in this folder?", f"{packet.short_path(root)}  ({(args or {}).get('path', '.')})")
     try:
         entries, more = actions.list_dir(root, (args or {}).get("path", "."))
     except actions.ActionError as e:
@@ -287,12 +287,6 @@ def list_files(address, args):
 
 def _rel(root, p):
     return os.path.relpath(p, root)
-
-
-def _short(path):
-    """The full folder path as a card shows it (~ for home): a folder found by its name may not be the one the user means."""
-    home = os.path.expanduser("~")
-    return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
 
 
 def move_files(address, args):
@@ -306,7 +300,7 @@ def move_files(address, args):
     lines = [f"{_rel(root, s)}  ->  {_rel(root, d)}" for s, d in plan]
     if new_dirs:
         lines.append("new folders: " + ", ".join(_rel(root, d) for d in new_dirs))
-    _approve(address, "move", f"Move {len(plan)} item(s) in {_short(root)} (can be undone)", "\n".join(lines))
+    _approve(address, "move", f"Move {len(plan)} item(s) in {packet.short_path(root)} (can be undone)", "\n".join(lines))
     try:
         n = actions.apply_moves(plan, new_dirs, root, address)
     except actions.ActionError as e:
@@ -319,7 +313,7 @@ def undo_last_move(address, args=None):
     path, log = actions.last_undo(root)
     if not log:
         raise ToolError("there is nothing to undo in this folder")
-    _approve(address, "undo", f"Undo the last sort in {_short(root)} ({len(log['moves'])} item(s) go back)",
+    _approve(address, "undo", f"Undo the last sort in {packet.short_path(root)} ({len(log['moves'])} item(s) go back)",
              "\n".join(f"{_rel(root, d)}  ->  {_rel(root, s)}" for s, d in log["moves"]))
     return {"text": f"Put {actions.undo(path, log)} item(s) back."}
 
@@ -370,6 +364,12 @@ TOOLS = {
 }
 
 
+# the tools that would show the model what is in the window or its folder
+LOOKING = frozenset({"screenshot", "read_context", "read_page", "read_file", "list_files"})
+NOT_SHARED_MESSAGE = ("The user said no to sharing what is in this window for this question, so do not try again. "
+                      "Say in one short sentence that you did not look, and that they can ask again and press Yes.")
+
+
 def call(name, address, args=None):
     """Run a tool; returns {"text": ...} or {"image": path}. Raises ToolError for anything the agent should be told about."""
     if name not in TOOLS:
@@ -377,6 +377,9 @@ def call(name, address, args=None):
     if name in access.ACTING and not access.policy()["act"]:        # hard enforcement, whatever the model was told
         _audit(name, address, False, "refused: access level is Look only")
         raise ToolError(access.LOOK_ONLY_MESSAGE)
+    if name in LOOKING and os.environ.get(packet.NOT_SHARED):       # no second card right after "No"
+        _audit(name, address, False, "refused: the user did not share this window for this question")
+        raise ToolError(NOT_SHARED_MESSAGE)
     try:
         result = TOOLS[name][0](address, args or {})
     except ToolError as e:
