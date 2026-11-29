@@ -67,6 +67,8 @@ def check(name, provider=None):
 def explain(detail):
     """A raw error from a model -> a plain result."""
     d = (detail or "").lower()
+    if "claude cli was not found" in d:
+        return MISSING
     if any(w in d for w in ("/login", "log in", "logged in", "authenticat", "401", "api key", "oauth")):
         return result("signed_out", "The AI says you are not signed in, or the key is wrong. Ask a grown-up to check.")
     if any(w in d for w in ("429", "rate limit", "usage limit", "quota", "credit", "billing")):

@@ -27,7 +27,7 @@ class Enabled(unittest.TestCase):
              mock.patch.object(sys, "argv", ["agent.py", "--address", "0x1", "--command", "hi"]), \
              contextlib.redirect_stdout(out):
             agent.main()
-        self.assertIn("turned off", out.getvalue())
+        self.assertIn("switched off", out.getvalue())
 
 
 class Settings(unittest.TestCase):

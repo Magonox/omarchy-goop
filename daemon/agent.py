@@ -9,10 +9,10 @@ question can be private. The stdin line is {"command": "..."}.
 
 Context is built fresh from the window at ask time. A window on the privacy deny list is never sent anywhere.
 """
-import argparse, json, os, sys
+import argparse, json, os, sys, traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from goop import access, approvals, config, hypr, packet, private, risk  # noqa: E402
+from goop import access, approvals, config, errors, hypr, packet, private, risk  # noqa: E402
 from goop.agent import events, prompt, registry  # noqa: E402
 from goop.agent.base import AgentRequest  # noqa: E402
 
@@ -71,28 +71,28 @@ def main():
     a = ap.parse_args()
 
     if not config.is_enabled():
-        return emit(events.error("goop is turned off"))
+        return emit(errors.plain("goop is turned off"))
     try:
         command = read_command(a, sys.stdin)
     except ValueError as e:
-        return emit(events.error(str(e)))
+        return emit(errors.plain(str(e)))
 
     clients, _ = hypr.snapshot()
     window = next((c for c in clients if c["address"] == a.address and c["mapped"]), None)
     if not window:
-        return emit(events.error("that window no longer exists"))
+        return emit(errors.plain("that window no longer exists"))
     if config.is_denied(window):
-        return emit(events.error("this window is on the privacy deny list, so I did not look at it"))
+        return emit(errors.plain("this window is on the privacy deny list"))
 
     cfg = config.load()
     try:
         provider = registry.get(a.provider)
     except ValueError as e:
-        return emit(events.error(str(e)))
+        return emit(errors.plain(str(e)))
 
     pkt = packet.build(window, shots=False)
     if pkt["app_type"] == "denied":          # the page's own address or title is on the list, though the window's title was not
-        return emit(events.error("this page is on the privacy deny list, so I did not send anything"))
+        return emit(errors.plain("this page is on the privacy deny list"))
     proj = (pkt.get("context") or {}).get("project") or {}
     # Claude reads a project's notes by itself when it runs inside the folder, so it only runs there when files may be read at once
     project_cwd = proj.get("cwd") if proj.get("is_project") and access.policy(cfg)["read"] == "folder" else None
@@ -116,6 +116,8 @@ def main():
         model=cfg.get("model"), read_paths=native_reads,
     )
     for ev in provider.run(req):
+        if ev["type"] == "error":
+            ev = errors.plain(ev.get("message"), provider.name)
         emit(ev)
         if ev["type"] == "done":
             private.makedirs(os.path.dirname(LAST))
@@ -123,5 +125,14 @@ def main():
                 f.write(ev["text"] + "\n")
 
 
+def run():
+    """main(), but a bug or a surprise still ends in a plain sentence instead of a silent exit."""
+    try:
+        main()
+    except Exception:
+        errors.remember(traceback.format_exc())
+        emit({"type": "error", "message": "Something went wrong. Try asking again.", "fix": True})
+
+
 if __name__ == "__main__":
-    main()
+    run()

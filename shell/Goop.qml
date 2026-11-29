@@ -333,6 +333,13 @@ PanelWindow {
         chipRects = c;
     }
     function chipSlot(i) { var k = Object.keys(chipRects); return i < k.length ? chipRects[k[i]] : null; }
+    // "Fix it" under an error: the setup card, on the page that checks and tests the AI
+    function openSetup() {
+        wizardOpen = true;                         // showing the card resets it to page 1, so the page is chosen after
+        wizardWin.step = 1;
+        wizardWin.refresh();
+    }
+    signal injectError(string addr, string text, bool fix)
     signal injectReply(string addr, string text)   // test hooks (IPC): show a reply / press a button without the agent or a mouse
     signal offerAnswered(string addr, bool yes)
     function colorOf(addr) { return colors[addr] || palette[0]; }
@@ -693,7 +700,8 @@ PanelWindow {
                 ({ thinking: 0.55, startled: 0.9, happy: 0.4, error: 0.3 })[win.moodOf(modelData)] || 0)
             property real energyS: energy
             Behavior on energyS { NumberAnimation { duration: 300 } }
-            readonly property var chipGeo: chips.visible ? ({ x: gp.x + chips.x, y: gp.y + chips.y, w: chips.width, h: chips.height }) : null
+            readonly property var shownRow: chips.visible ? chips : (errorRow.visible ? errorRow : null)
+            readonly property var chipGeo: shownRow ? ({ x: gp.x + shownRow.x, y: gp.y + shownRow.y, w: shownRow.width, h: shownRow.height }) : null
             onChipGeoChanged: win.setChipRect(modelData, chipGeo)
             Component.onDestruction: win.setChipRect(modelData, null)
             readonly property real squish: (Math.floor(seed / 2) % 5 - 2) * 0.025   // each goop is a touch wider or taller
@@ -714,8 +722,11 @@ PanelWindow {
             }
 
             // --- talking to the agent ---
+            property bool errorShown: false
+            property bool errorFix: false
             function run(t) {
                 if (busy) { bubble = "still thinking..."; return; }
+                errorShown = false;
                 if (win.speakingAddr === modelData) win.stopSpeech();
                 busy = true;
                 offer = null;
@@ -732,6 +743,7 @@ PanelWindow {
             }
             function showReply(t) {
                 busy = false;
+                errorShown = false;
                 bubble = win.tidy(t, 900);
                 offer = win.offerFor(t);
                 win.setMood(modelData, "happy", 2500);
@@ -751,11 +763,21 @@ PanelWindow {
                     if (win.speakingAddr === modelData) win.stopSpeech();
                 }
             }
-            function fail(msg) {
+            // an error stays until it is read: no fading, an OK button, and "Fix it" when the setup card can help
+            function fail(msg, fix) {
                 busy = false;
-                bubble = "oops: " + msg;
+                offer = null;
+                bubble = msg || "Something went wrong. Try asking again.";
+                errorShown = true;
+                errorFix = !!fix;
                 win.setMood(modelData, "error", 4000);
-                fade.interval = 8000; fade.restart();
+                fade.stop();
+                win.speak(modelData, bubble.replace(/`/g, ""));
+            }
+            function closeError() {
+                errorShown = false;
+                bubble = "";
+                if (win.speakingAddr === modelData) win.stopSpeech();
             }
             function handleEvent(line) {
                 var e;
@@ -764,7 +786,7 @@ PanelWindow {
                     win.setMood(modelData, "thinking", 600000);
                 } else if (e.type === "tool_use") {
                     bubble = (e.name === "type_in_terminal" || e.name === "move_files" || e.name === "undo_last_move")
-                        ? "waiting for your OK..." : "looking (" + e.name + ")...";
+                        ? "waiting for your OK..." : "Having a look...";
                 } else if (e.type === "text") {
                     bubble = win.tidy(e.text, 900);
                 } else if (e.type === "done") {
@@ -772,7 +794,7 @@ PanelWindow {
                     if (e.session) sessionId = e.session;
                     showReply(e.text || "done");
                 } else if (e.type === "error") {
-                    fail(e.message);
+                    fail(e.message, e.fix);
                 }
             }
             Process {
@@ -782,12 +804,13 @@ PanelWindow {
                 onStarted: { if (pendingQuestion) { write(pendingQuestion); pendingQuestion = ""; } }
                 stdout: SplitParser { onRead: line => gp.handleEvent(line) }
                 stderr: StdioCollector { onStreamFinished: if (text) console.log("AGENT-ERR:", text) }
-                onExited: (code) => { pendingQuestion = ""; if (gp.busy) gp.fail("the agent stopped unexpectedly"); }
+                onExited: (code) => { pendingQuestion = ""; if (gp.busy) gp.fail("Something went wrong. Try asking again.", true); }
             }
             Timer { id: fade; onTriggered: { gp.bubble = ""; gp.offer = null } }
             Connections {
                 target: win
                 function onAsk(addr, text) { if (addr === modelData) gp.run(text); }
+                function onInjectError(addr, text, fix) { if (addr === modelData) gp.fail(text, fix); }
                 function onInjectReply(addr, text) { if (addr === modelData) gp.showReply(text); }
                 function onOfferAnswered(addr, yes) { if (addr === modelData) gp.answerOffer(yes); }
             }
@@ -891,6 +914,29 @@ PanelWindow {
                     border.width: 1; border.color: "#44444c"
                     Text { id: noLabel; anchors.centerIn: parent; text: gp.offer ? gp.offer.no : ""; color: "#d0d0d6"; font.pixelSize: 12 }
                     MouseArea { id: noMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: gp.answerOffer(false) }
+                }
+            }
+
+            // --- under an error: Fix it (when the setup card can help) and OK ---
+            Row {
+                id: errorRow
+                visible: bub.visible && gp.errorShown && !win.dragging && !win.settling
+                x: bub.x
+                y: bub.y + bub.height + 6
+                spacing: 8
+                Rectangle {
+                    visible: gp.errorFix
+                    width: fixLabel.implicitWidth + 28; height: 28; radius: 14
+                    color: fixMa.containsMouse ? Qt.lighter(win.colorOf(modelData), 1.15) : win.colorOf(modelData)
+                    Text { id: fixLabel; anchors.centerIn: parent; text: "Fix it"; color: "white"; font.pixelSize: 13; font.bold: true }
+                    MouseArea { id: fixMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { gp.closeError(); win.openSetup(); } }
+                }
+                Rectangle {
+                    width: okLabel.implicitWidth + 28; height: 28; radius: 14
+                    color: okMa.containsMouse ? "#2c2c33" : "#e6151518"
+                    border.width: 1; border.color: "#6a6a74"
+                    Text { id: okLabel; anchors.centerIn: parent; text: "OK"; color: "#f0f0f4"; font.pixelSize: 13 }
+                    MouseArea { id: okMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: gp.closeError() }
                 }
             }
 
@@ -1083,6 +1129,7 @@ PanelWindow {
         // The 3D version runs as its own program: a failure inside Qt Quick 3D must never be able to take down the shell (it once did).
         function explain3d(name: string): void { Quickshell.execDetached([root.here + "/../bin/goop-explain", name]); }
         function reply(addr: string, text: string): void { win.injectReply(addr, text); }
+        function failure(addr: string, text: string, fix: bool): void { win.injectError(addr, text, fix); }     // show an error bubble (testing)
         function answer(addr: string, yes: bool): void { win.offerAnswered(addr, yes); }
         function openAsk(addr: string): void { win.openAsk(addr, false); }          // the typing box
         function listenAsk(addr: string): void { win.openAsk(addr, true); }         // the typing box, already listening
