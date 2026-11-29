@@ -248,8 +248,8 @@ PanelWindow {
                 Switch { on: wz.app.sttEnabled; enabled: wz.ok("listen"); onToggled: wz.set("stt.enabled", wz.app.sttEnabled ? "false" : "true") }
             }
             Pill {
-                text: "Hear a goop"; enabled: wz.app.ttsReady && !wz.app.muted && wz.app.perched.length > 0
-                onClicked: wz.app.speak(wz.app.perched[0], "Hi! I am a goop. Click me, then choose Talk or Type, and ask me anything.")
+                text: "Hear a goop"; enabled: wz.app.ttsReady && !wz.app.muted
+                onClicked: wz.app.speak(wz.app.perched.length ? wz.app.perched[0] : "setup", "Hi! I am a goop. Click me, then choose Talk or Type, and ask me anything.")
             }
         }
 

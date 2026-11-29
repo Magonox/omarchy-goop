@@ -2,6 +2,7 @@
 # Talk to the running goop (test hooks and controls). Works for the Omarchy plugin and a standalone instance.
 #
 #   goopctl list                      addresses of windows that have a goop
+#   goopctl bring                     bring a goop to the window you are using
 #   goopctl say <addr> "question"     ask that goop something
 #   goopctl speak <addr> "text"       say text aloud
 #   goopctl speakfile <addr> <file>   say the text in a file, then delete it (for private text: keeps it out of the process list)

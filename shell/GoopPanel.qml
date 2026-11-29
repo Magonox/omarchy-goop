@@ -145,6 +145,18 @@ Panel {
           onClicked: root.change("enabled", root.on ? "false" : "true")      // the overlay watches the config; this panel stays so it can be turned back on
         }
 
+        Button {
+          visible: root.on
+          text: "Bring my goop here"
+          fontSize: Style.font.bodySmall
+          foreground: root.fg
+          fontFamily: root.fontFamily
+          bordered: true
+          horizontalPadding: Style.spacing.controlPaddingX
+          verticalPadding: Style.spacing.controlPaddingY
+          onClicked: { Quickshell.execDetached([root.pluginDir + "/bin/goopctl", "bring"]); root.close() }
+        }
+
         // ---------- animations ----------
         PanelSeparator { foreground: root.fg }
         Column {

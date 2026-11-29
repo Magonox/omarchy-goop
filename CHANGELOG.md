@@ -5,6 +5,9 @@ Work is planned in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 
 ## [Unreleased]
 
+### Fixed
+- W1 (part): **a goop and the setup card no longer need a window.** On a screen with nothing open, a goop waits at the top and says to open a window; the setup card opens (and "Run setup again" works) with no windows. New **"Bring my goop here"** button in the bar popup (`goopctl bring`): a goop on another workspace comes to the window you are using, or wiggles if one is already on screen. Needs `omarchy-restart-shell`.
+
 ### Security
 - K4: **"Young user" setting** (`young_user`, off by default; a switch in the setup card and the bar popup). The agent, whatever the provider, is told the person may be a child: simple words, child-suitable content, point to a trusted grown-up when something is wrong, no personal details, no buying or accounts. It is guidance to the model, not a filter or a lock.
 - K3: **what is in a window follows the access setting and the privacy block list.** With "Ask for everything", page text, file names, project notes and history are sent only after a card (saying no sends just the question and the window's name, and Goop does not look again for that question; the card names the folder once, as `~/…`), other terminals' folders and session records are left out, and reading the window again or listing a folder asks too; Claude is not run inside the project folder then, since it reads the project's notes by itself. With file reading off or set to ask, the notes file no longer goes along. The block list now also checks a web page's own title and address when the question is sent and before a screenshot. Dropping a goop on a window no longer takes a picture.

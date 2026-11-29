@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "goo.js" as Goo
+import "summon.js" as Summon
 
 // Goop: lives on windows. The first active window gets one; drag any goop onto another window to peel off a copy.
 Scope {
@@ -52,6 +53,33 @@ PanelWindow {
     readonly property var palette: ["#e5484d", "#3e63dd", "#30a46c", "#f5a524", "#8e4ec6", "#12a594", "#e93d82", "#f76b15"]
 
     property var perched: []                // addresses of windows that have a goop
+    // --- never stuck: with no window to sit on, a goop waits at the top of the screen and says what to do ---
+    property bool stateSeen: false          // window positions have arrived at least once
+    property string activeAddr: ""
+    property bool summonedHome: false       // "Bring my goop here" on a screen with no windows
+    readonly property bool anyWindowVisible: Object.keys(geo).some(function (a) { return geo[a].visible; })
+    readonly property bool homeGoop: gooEnabled && stateSeen && !anyWindowVisible && (perched.length === 0 || summonedHome) && !dragging && !settling
+    onAnyWindowVisibleChanged: if (anyWindowVisible) summonedHome = false
+    Timer { id: homeTimer; interval: 10000; onTriggered: win.summonedHome = false }
+    // give `addr` a goop, taking over the colour and personality of `from` when one is moving
+    function place(addr, from) {
+        var c = {}, sd = {};
+        for (var k in colors) c[k] = colors[k];
+        for (var j in seeds) sd[j] = seeds[j];
+        c[addr] = from ? colorOf(from) : nextColor();
+        sd[addr] = from ? seedOf(from) : Math.floor(Math.random() * 100000);
+        colors = c;
+        seeds = sd;
+        perched = perched.filter(function (a) { return a !== from; }).concat([addr]);
+    }
+    function bring() {
+        if (!gooEnabled || dragging || settling) return;
+        var p = Summon.plan(perched, geo, activeAddr);
+        if (p.do === "none") { summonedHome = true; homeTimer.restart(); return; }
+        if (p.do === "add") place(p.to, "");
+        else if (p.do === "move") place(p.to, p.from);
+        setMood(p.to, "happy", 1500);
+    }
     property var colors: ({})               // address -> color
     property var seeds: ({})                // address -> personality seed (eyes, blink rhythm, squish)
     property var moods: ({})                // address -> {m, until}; "_drag" is the dragged blob
@@ -92,7 +120,7 @@ PanelWindow {
     property bool configLoaded: false
     property bool wizardOpen: false
     property bool wizardShown: false
-    readonly property bool wantWizard: gooEnabled && configLoaded && setupVersion < 1 && perched.length > 0
+    readonly property bool wantWizard: gooEnabled && configLoaded && setupVersion < 1 && stateSeen       // no window needed: a new computer has none
     onWantWizardChanged: if (wantWizard && !wizardShown) { wizardShown = true; wizardOpen = true; }
     function reloadVoice() {          // after setup installed the voice: start the voice and microphone processes again so they find it
         ttsReady = false; tts.running = false; voiceRestart.start();
@@ -416,6 +444,8 @@ PanelWindow {
                     win.geo = g;
                     win.approvals = s.approvals || [];
                     win.undos = s.undos || [];
+                    win.activeAddr = s.active || "";
+                    win.stateSeen = true;
                     // a closed window takes its goop with it (never mid-drag)
                     if (!win.dragging && !win.settling) {
                         var kept = win.perched.filter(function (a) { return g[a] !== undefined; });
@@ -629,6 +659,20 @@ PanelWindow {
                 text: "✕"; color: "#9a9aa6"; font.pixelSize: 13
                 MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: win.dropUndo(undoBar.offer.id) }
             }
+        }
+    }
+
+    // --- the goop that waits when there is no window ---
+    Column {
+        visible: win.homeGoop
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 44
+        spacing: 8
+        GoopMark { anchors.horizontalCenter: parent.horizontalCenter; size: 44; color: win.palette[0]; animate: parent.visible && win.animLive }
+        Rectangle {
+            width: homeText.implicitWidth + 28; height: homeText.implicitHeight + 18; radius: 12
+            color: "#f0151518"; border.width: 1.5; border.color: win.palette[0]
+            Text { id: homeText; anchors.centerIn: parent; text: "Hi! Open a window and I'll hop onto it."; color: "white"; font.pixelSize: 15 }
         }
     }
 
@@ -1059,6 +1103,7 @@ PanelWindow {
         function dragEnd(): void { if (win.dragging) { win.dragging = false; win.settling = true; probe.running = true; } }
         function wizardStep(n: int): void { wizardWin.step = n; if (n === 1) wizardWin.refresh(); }     // jump to a step (for testing)
         function wizard(open: bool): void { win.wizardOpen = open; }
+        function bring(): void { win.bring(); }                                       // "Bring my goop here" (bar popup, `goopctl bring`)
         function perch(addr: string): void {                                          // put a goop on a window (testing, and `goopctl perch`)
             if (win.perched.indexOf(addr) >= 0) return;
             var c = {}, sd = {};
