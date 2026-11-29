@@ -6,6 +6,7 @@ Work is planned in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 ## [Unreleased]
 
 ### Fixed
+- W1 (part): **the setup check says whether the AI is really ready.** Before, finding a program called `claude` was enough, so a signed-out computer showed everything as fine. Now Claude's sign-in status is asked (only the yes/no is read), other services and local servers must be reachable and accept their key, and the setup card has a **"Test it"** button that asks the model one word and reports the result in a plain sentence (`daemon/readiness.py`).
 - W1 (part): **a goop and the setup card no longer need a window.** On a screen with nothing open, a goop waits at the top and says to open a window; the setup card opens (and "Run setup again" works) with no windows. New **"Bring my goop here"** button in the bar popup (`goopctl bring`): a goop on another workspace comes to the window you are using, or wiggles if one is already on screen. Needs `omarchy-restart-shell`.
 
 ### Security

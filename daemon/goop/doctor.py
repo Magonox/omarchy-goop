@@ -35,7 +35,7 @@ def checks(provider_name="claude", provider_problem=None, which=shutil.which, ex
                 return False
             return any(exists(os.path.join(site, v, "site-packages", name)) for v in versions)
     return [
-        {"id": "agent", "label": f"Agent ({provider_name})", "ok": agent_ok, "required": True, "hint": agent_hint},
+        {"id": "agent", "label": f"AI helper ({provider_name})", "ok": agent_ok, "required": True, "hint": agent_hint},
         tool("hyprctl", "Hyprland (hyprctl)", "hyprctl", True, "Goop needs Hyprland"),
         tool("screenshots", "Screenshots (grim)", "grim", True, "Install grim so goops can see windows"),
         {"id": "voice", "label": "On-device voice", "ok": voice_ok, "required": False,

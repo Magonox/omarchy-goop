@@ -18,6 +18,7 @@ PanelWindow {
     property string installWhat: ""
     property string installLine: ""
     property string installDone: ""
+    property var tested: null               // what "Test it" found: {ok, message}
     readonly property color accent: "#e84a52"
     readonly property color ink: "#f0f0f4"
     readonly property color dim: "#9a9aa6"
@@ -32,7 +33,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     WlrLayershell.namespace: "goop-setup"
 
-    onVisibleChanged: if (visible) { step = 0; installDone = ""; refresh(); }
+    onVisibleChanged: if (visible) { step = 0; installDone = ""; tested = null; refresh(); }
 
     function set(key, value) { Quickshell.execDetached(["python3", paths.daemon + "/settings.py", "set", key, String(value)]); }
     function refresh() { if (!doctor.running) doctor.running = true; }
@@ -58,6 +59,11 @@ PanelWindow {
         id: doctor
         command: ["python3", wz.paths.daemon + "/doctor.py"]
         stdout: StdioCollector { onStreamFinished: { try { wz.checks = JSON.parse(text).checks; } catch (e) {} } }
+    }
+    Process {
+        id: tester
+        command: ["python3", wz.paths.daemon + "/readiness.py", "--test"]
+        stdout: StdioCollector { onStreamFinished: { try { wz.tested = JSON.parse(text); } catch (e) { wz.tested = { ok: false, message: "The test did not finish. Try again." }; } wz.refresh(); } }
     }
     Process {
         id: installer
@@ -186,6 +192,17 @@ PanelWindow {
                     }
                     Text { visible: !modelData.ok; x: 22; width: parent.width - 22; wrapMode: Text.Wrap; text: modelData.hint; color: wz.dim; font.pixelSize: 11 }
                 }
+            }
+            Row {
+                spacing: 10
+                Pill { text: tester.running ? "Testing..." : "Test it"; enabled: !tester.running; onClicked: { wz.tested = null; tester.running = true; } }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: "Asks the AI one tiny question"; color: wz.dim; font.pixelSize: 11 }
+            }
+            Text {
+                visible: !!wz.tested
+                width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText
+                text: wz.tested ? wz.tested.message : ""
+                color: wz.tested && wz.tested.ok ? "#6fcf8a" : wz.accent; font.pixelSize: 13
             }
             Item { width: 1; height: 4 }
             Text { text: "EXTRAS"; color: wz.dim; font.pixelSize: 11; font.letterSpacing: 1 }
