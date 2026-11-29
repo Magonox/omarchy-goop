@@ -17,7 +17,8 @@ PanelWindow {
     property bool installing: false
     property string installWhat: ""
     property string installLine: ""
-    property string installDone: ""
+    property var installResult: null        // how the last install ended: {ok, message}
+    property int installSeconds: 0
     property var tested: null               // what "Test it" found: {ok, message}
     readonly property color accent: "#e84a52"
     readonly property color ink: "#f0f0f4"
@@ -33,20 +34,27 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     WlrLayershell.namespace: "goop-setup"
 
-    onVisibleChanged: if (visible) { step = 0; installDone = ""; tested = null; refresh(); }
+    onVisibleChanged: if (visible) { step = 0; installResult = null; tested = null; refresh(); }
 
     function set(key, value) { Quickshell.execDetached(["python3", paths.daemon + "/settings.py", "set", key, String(value)]); }
     function refresh() { if (!doctor.running) doctor.running = true; }
     function check(id) { for (var i = 0; i < checks.length; i++) if (checks[i].id === id) return checks[i]; return null; }
     function ok(id) { var c = check(id); return !!c && c.ok; }
     function finish() { set("setup_version", 1); app.wizardOpen = false; }
-    function run(what, cmd) {
+    function run(what) {
         if (installing) return;
-        installWhat = what; installLine = "Starting..."; installDone = ""; installing = true;
-        installer.command = cmd;
+        installWhat = what; installLine = "Starting..."; installResult = null; installSeconds = 0; installing = true;
+        installer.command = ["python3", paths.daemon + "/install.py", what];
         installer.running = true;
     }
-    function tidy(line) { return line.replace(/\x1b\[[0-9;]*m/g, "").trim(); }
+    function installEvent(line) {
+        var e;
+        try { e = JSON.parse(line); } catch (x) { return; }
+        if (e.type === "progress") installLine = e.message;
+        else if (e.type === "done") installResult = { ok: e.ok, message: e.message };
+    }
+    // some steps are quiet for minutes: a moving count shows it has not frozen
+    Timer { interval: 1000; repeat: true; running: wz.installing; onTriggered: wz.installSeconds += 1 }
     // the packages Goop's optional 3D lessons need, as one command to copy (Goop never runs sudo itself)
     readonly property string pacmanLine: {
         var pk = [];
@@ -67,13 +75,13 @@ PanelWindow {
     }
     Process {
         id: installer
-        stdout: SplitParser { onRead: line => { var t = wz.tidy(line); if (t) wz.installLine = t; } }
-        stderr: SplitParser { onRead: line => { var t = wz.tidy(line); if (t) wz.installLine = t; } }
+        stdout: SplitParser { onRead: line => wz.installEvent(line) }
+        stderr: StdioCollector { onStreamFinished: if (text) console.log("INSTALL-ERR:", text) }
         onExited: (code) => {
             wz.installing = false;
-            wz.installDone = code === 0 ? (wz.installWhat === "page reader" ? "Done. Restart Chromium to load it." : "Done.") : "That did not finish (see " + wz.installWhat + " in the terminal docs).";
+            if (!wz.installResult) wz.installResult = { ok: false, message: "It did not finish. Press Try again. If it still does not work, ask a grown-up." };
             wz.refresh();
-            if (wz.installWhat !== "page reader") wz.app.reloadVoice();
+            if (wz.installWhat === "voice") wz.app.reloadVoice();
         }
     }
 
@@ -222,16 +230,18 @@ PanelWindow {
             Flow {
                 width: parent.width; spacing: 8
                 Pill { visible: !wz.ok("voice") || !wz.ok("listen"); text: "Install voice and talking"; primary: true; enabled: !wz.installing
-                       onClicked: wz.run("voice", ["bash", wz.paths.here + "/../setup.sh"]) }
+                       onClicked: wz.run("voice") }
                 Pill { visible: !wz.ok("pagereader"); text: "Install the page reader"; enabled: !wz.installing
-                       onClicked: wz.run("page reader", ["bash", wz.paths.here + "/../bin/goop-install-pagereader"]) }
+                       onClicked: wz.run("pagereader") }
                 Pill { text: "Check again"; enabled: !wz.installing; onClicked: wz.refresh() }
+                Pill { visible: !!wz.installResult && !wz.installResult.ok; text: "Try again"; primary: true; onClicked: wz.run(wz.installWhat) }
             }
             Text {
-                visible: wz.installing || wz.installDone !== ""
-                width: parent.width; wrapMode: Text.Wrap; font.pixelSize: 11
-                color: wz.installing ? wz.dim : "#6fcf8a"
-                text: wz.installing ? ("Installing " + wz.installWhat + ": " + wz.installLine) : wz.installDone
+                visible: wz.installing || !!wz.installResult
+                width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: 13
+                color: wz.installing || !wz.installResult ? wz.ink : (wz.installResult.ok ? "#6fcf8a" : wz.accent)
+                text: wz.installing ? (wz.installLine + (wz.installSeconds >= 10 ? "  (" + wz.installSeconds + " seconds so far)" : ""))
+                                    : (wz.installResult ? wz.installResult.message : "")
             }
             Text {
                 visible: wz.pacmanLine !== ""
