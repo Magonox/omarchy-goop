@@ -3,12 +3,11 @@ Looking tools are free. Acting tools show the user the exact action on a card an
 All are scoped to the window the goop is attached to, privacy-checked, and audit-logged."""
 import json, os, shutil, subprocess, sys, time
 
-from . import access, actions, approvals, classify, config, hypr, packet, private, proc, screenshot
+from . import access, actions, approvals, classify, config, hypr, packet, private, proc, risk, screenshot
 from .adapters import browser as browser_adapter, folder as folder_adapter, terminal as terminal_adapter
 from .explainer import codegen
 
 AUDIT = os.path.expanduser("~/.cache/goop/audit.log")
-PREVIEW_LINES = 14
 
 
 class ToolError(Exception):
@@ -38,8 +37,8 @@ def _audit(tool, address, ok, note=""):
         f.write(json.dumps({"ts": time.time(), "tool": tool, "window": address, "ok": ok, "note": note}) + "\n")
 
 
-def _approve(address, kind, summary, detail):
-    if not approvals.request(address, kind, summary, detail):
+def _approve(address, kind, summary, detail, warning=""):
+    if not approvals.request(address, kind, summary, detail, explain=risk.meaning(kind), warning=warning):
         raise ToolError("the user declined (or did not answer), so nothing was done")
 
 
@@ -161,7 +160,7 @@ def type_in_terminal(address, args):
     if access.policy()["auto_safe"] and actions.is_safe_command(line):
         _audit("type_in_terminal", address, True, f"auto-approved safe command: {line}")
     else:
-        _approve(address, "type", f"Type in the terminal ({where}):", line + ("   [Enter]" if enter else ""))
+        _approve(address, "type", f"Type in the terminal ({where}):", line + ("   [Enter]" if enter else ""), warning=risk.warning(line))
     # focus first, and check we really got it: keystrokes go to whatever is focused
     try:
         hypr.focus_window(address)
@@ -283,11 +282,10 @@ def move_files(address, args):
         plan, new_dirs = actions.plan_moves(root, (args or {}).get("moves"))
     except actions.ActionError as e:
         raise ToolError(str(e))
-    lines = [f"{_rel(root, s)}  ->  {_rel(root, d)}" for s, d in plan[:PREVIEW_LINES]]
-    if len(plan) > PREVIEW_LINES:
-        lines.append(f"... and {len(plan) - PREVIEW_LINES} more")
+    # every move is listed (the card scrolls): nobody can agree to what they were not shown
+    lines = [f"{_rel(root, s)}  ->  {_rel(root, d)}" for s, d in plan]
     if new_dirs:
-        lines.append("new folders: " + ", ".join(_rel(root, d) for d in new_dirs[:8]))
+        lines.append("new folders: " + ", ".join(_rel(root, d) for d in new_dirs))
     _approve(address, "move", f"Move {len(plan)} item(s) in {os.path.basename(root)}/ (can be undone)", "\n".join(lines))
     try:
         n = actions.apply_moves(plan, new_dirs, root)
@@ -301,7 +299,8 @@ def undo_last_move(address, args=None):
     path, log = actions.last_undo(root)
     if not log:
         raise ToolError("there is nothing to undo in this folder")
-    _approve(address, "undo", f"Undo the last sort in {os.path.basename(root)}/ ({len(log['moves'])} item(s) go back)", "")
+    _approve(address, "undo", f"Undo the last sort in {os.path.basename(root)}/ ({len(log['moves'])} item(s) go back)",
+             "\n".join(f"{_rel(root, d)}  ->  {_rel(root, s)}" for s, d in log["moves"]))
     return {"text": f"Put {actions.undo(path, log)} item(s) back."}
 
 

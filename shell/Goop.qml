@@ -437,18 +437,22 @@ PanelWindow {
 
     Process { id: answerProc }
 
-    // --- approval card: shows the exact action; nothing happens until Approve ---
+    // --- approval card: shows the whole action in plain words; nothing happens until Approve ---
     Item {
         id: card
         readonly property var a: win.approval
         readonly property var spot: a ? win.spotOf(a.address) : null
         readonly property color accent: a ? win.colorOf(a.address) : "#888"
-        readonly property real cardW: 290
+        readonly property real cardW: 340
+        readonly property string aid: a ? a.id : ""      // `a` is a new object on every state poll; the id is what tells cards apart
+        property bool armed: false                       // Approve wakes up a moment after the card appears, so a click already on its way cannot approve
+        onAidChanged: { armed = false; detailView.contentY = 0; if (aid !== "") armTimer.restart(); else armTimer.stop(); }
+        Timer { id: armTimer; interval: 1200; onTriggered: card.armed = true }
         visible: !!a
         width: a ? cardW : 0
         height: a ? col.implicitHeight + 22 : 0
         x: spot ? Math.max(8, Math.min(win.width - cardW - 8, spot.x - cardW / 2)) : 0
-        y: spot ? spot.y + 26 : 0
+        y: spot ? Math.max(8, Math.min(win.height - height - 8, spot.y + 26)) : 0
         Rectangle {
             anchors.fill: parent
             radius: 12
@@ -463,40 +467,86 @@ PanelWindow {
             spacing: 8
             Text {
                 width: parent.width
+                text: card.a ? (card.a.explain || "") : ""
+                visible: text !== ""
+                textFormat: Text.PlainText
+                color: "#f0f0f4"; font.pixelSize: 14; font.weight: Font.DemiBold
+                wrapMode: Text.Wrap
+            }
+            Text {
+                width: parent.width
                 text: card.a ? card.a.summary : ""
+                textFormat: Text.PlainText
                 color: "#b9b9c2"; font.pixelSize: 12
-                wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                wrapMode: Text.Wrap
+            }
+            Rectangle {
+                visible: !!card.a && !!card.a.warning
+                width: parent.width
+                height: visible ? warnText.implicitHeight + 14 : 0
+                radius: 6
+                color: "#33ffb020"
+                border.width: 1; border.color: "#ffb020"
+                Text {
+                    id: warnText
+                    x: 8; y: 7; width: parent.width - 16
+                    text: card.a && card.a.warning ? "Careful! " + card.a.warning + " Ask a grown-up if you are not sure." : ""
+                    textFormat: Text.PlainText
+                    color: "#ffd98a"; font.pixelSize: 13
+                    wrapMode: Text.Wrap
+                }
             }
             Rectangle {
                 visible: !!card.a && card.a.detail !== ""
                 width: parent.width
-                height: visible ? detail.implicitHeight + 12 : 0
+                height: visible ? Math.min(detail.implicitHeight, 200) + 12 : 0
                 radius: 6
                 color: "#1fffffff"
-                Text {
-                    id: detail
-                    x: 8; y: 6; width: parent.width - 16
-                    text: card.a ? card.a.detail : ""
-                    color: "#f0f0f0"; font.family: "monospace"; font.pixelSize: 12
-                    wrapMode: Text.WrapAnywhere; maximumLineCount: 12; elide: Text.ElideRight
+                Flickable {
+                    id: detailView
+                    x: 8; y: 6; width: parent.width - 16; height: parent.height - 12
+                    contentWidth: width; contentHeight: detail.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Text {
+                        id: detail
+                        width: detailView.width - 6
+                        text: card.a ? card.a.detail : ""
+                        textFormat: Text.PlainText
+                        color: "#f0f0f0"; font.family: "monospace"; font.pixelSize: 12
+                        wrapMode: Text.WrapAnywhere
+                    }
+                }
+                Rectangle {                              // scroll bar, only when there is more than fits
+                    visible: detailView.contentHeight > detailView.height
+                    anchors.right: parent.right; anchors.rightMargin: 3
+                    y: 6 + detailView.visibleArea.yPosition * detailView.height
+                    width: 3; radius: 1.5; height: detailView.visibleArea.heightRatio * detailView.height
+                    color: "#8a8a94"
                 }
             }
+            Text {
+                visible: detailView.contentHeight > detailView.height
+                text: "There is more: scroll to see all of it."
+                color: "#ffd98a"; font.pixelSize: 12
+            }
             Row {
-                spacing: 6
-                layoutDirection: Qt.RightToLeft     // buttons sit on the right, Approve outermost
+                spacing: 8
+                layoutDirection: Qt.RightToLeft
                 width: parent.width
-                Rectangle {
-                    width: approveLabel.implicitWidth + 24; height: 24; radius: 12
-                    color: approveMa.containsMouse ? Qt.lighter(card.accent, 1.15) : card.accent
-                    Text { id: approveLabel; anchors.centerIn: parent; text: "Approve"; color: "white"; font.pixelSize: 12; font.bold: true }
-                    MouseArea { id: approveMa; anchors.fill: parent; hoverEnabled: true; onClicked: win.answerApproval(card.a.id, true) }
+                Rectangle {                              // saying no is the safe choice, so it is the filled button
+                    width: denyLabel.implicitWidth + 32; height: 30; radius: 15
+                    color: denyMa.containsMouse ? Qt.lighter(card.accent, 1.15) : card.accent
+                    Text { id: denyLabel; anchors.centerIn: parent; text: "No, don't"; color: "white"; font.pixelSize: 13; font.bold: true }
+                    MouseArea { id: denyMa; anchors.fill: parent; hoverEnabled: true; onClicked: win.answerApproval(card.a.id, false) }
                 }
                 Rectangle {
-                    width: denyLabel.implicitWidth + 24; height: 24; radius: 12
-                    color: denyMa.containsMouse ? "#2c2c33" : "transparent"
-                    border.width: 1; border.color: "#44444c"
-                    Text { id: denyLabel; anchors.centerIn: parent; text: "Deny"; color: "#d0d0d6"; font.pixelSize: 12 }
-                    MouseArea { id: denyMa; anchors.fill: parent; hoverEnabled: true; onClicked: win.answerApproval(card.a.id, false) }
+                    width: approveLabel.implicitWidth + 32; height: 30; radius: 15
+                    opacity: card.armed ? 1 : 0.35
+                    color: approveMa.containsMouse && card.armed ? "#2c2c33" : "transparent"
+                    border.width: 1; border.color: "#6a6a74"
+                    Text { id: approveLabel; anchors.centerIn: parent; text: "Yes, do it"; color: "#e4e4ea"; font.pixelSize: 13 }
+                    MouseArea { id: approveMa; anchors.fill: parent; enabled: card.armed; hoverEnabled: true; onClicked: win.answerApproval(card.a.id, true) }
                 }
             }
         }

@@ -7,7 +7,7 @@ Once the repo is public this becomes GitHub Issues (one issue per item, same IDs
 item ID in the message (`V1: wobbly outline`), then delete it from here. New ideas go under *Ideas* first.
 Status: `todo` · `doing` · `blocked` · `decision` (needs the owner).
 
-Tracks: **L** launch · **V** visual · **A** agent · **P** other apps · **T** voice · **Q** quality · **F** 3D physics foundation
+Tracks: **K** child safety · **W** click-only setup · **L** launch · **V** visual · **A** agent · **P** other apps · **T** voice · **Q** quality · **F** 3D physics foundation
 
 ## Decisions needed first
 
@@ -29,6 +29,24 @@ Tracks: **L** launch · **V** visual · **A** agent · **P** other apps · **T**
 | S1 | **Goop settings in the top bar** | doing | In (2026-10-30): a ghost button in the bar opens a popup (animations Full/Reduced/Off, voice toggle, agent picker, setup checklist that collapses to one line when healthy, Open config / Docs). Built on Omarchy's `Panel` + `KeyboardPanel`. Live state comes from `~/.cache/goop/status.json`. **Waiting on owner feedback** (look, contents). Ideas: speed slider, per-goop provider (A2), show recent audit entries, a Test voice button. |
 | V6 | `animations: auto`: drop to reduced on battery or high load | todo | Idea from the performance work; needs a reliable power signal. |
 
+## Click-only setup for a young, non-programming user (owner request 2026-11-29)
+
+Goal: someone who is 11 and does not program gets Goop working by clicking. Safety (K) comes first. A grown-up handles the password,
+account and key on one wizard page. Models: Claude sign-in, an online service with a key, Ollama, LM Studio or another local server.
+Claude consumer accounts require age 18+ and cannot be shared; the grown-up page must say so.
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| K1 | Approval card shows everything and explains it | doing | Built and tested; not yet checked on screen. Full list (scrolls), plain sentence, warning for risky commands, Deny as the safe default, Approve armed after a short delay. |
+| K2 | Safer file moves | todo | Refuse hidden files and whole-home moves; refuse ambiguous folder names; Undo button. |
+| K3 | Automatic context follows the access level and the URL deny list | todo | `packet.py` sends window and page text with no card today. |
+| K4 | "Young user" setting | todo | Age-appropriate instructions in `agent/prompt.py`, on when chosen in the wizard. |
+| W1 | Never stuck | todo | Goop and wizard with no windows open; "Bring my goop here"; real readiness check (signed in, reachable, test reply); plain errors with a "Fix it" button (Q5); question timeout and Stop; microphone hang (untested); readable install failures. |
+| W2 | Connect a model (A1) | todo | `presets.py` and `connect.py`: Claude, OpenAI, Gemini, Grok, OpenRouter, Ollama, LM Studio, custom; key in a 0600 file, never argv; each route tested for real or labelled experimental. |
+| W3 | New wizard pages | todo | Meet Goop (it is an AI and can be wrong), Ask a grown-up, Voice, How careful, Try it (real answer, practice card, sample lesson). Large text, plain words. Password installs through `omarchy-pkg-add` in the floating terminal. Includes animation level advice. |
+| W4 | Click install route and proof | todo | Picture guide through the Omarchy menu; clean-machine run; supervised try by a child (T4, Q2). |
+| W5 | 3D lessons with models other than Claude | idea | Later. |
+
 ## First-run experience (owner request 2026-10-30: "think as the user would")
 
 Today a new user gets a README, an optional `setup.sh`, and a bare error bubble if something is missing. Every choice lives in a config
@@ -37,11 +55,6 @@ file. Goal: install, see goop, and be talking to it within two minutes, with not
 | ID | Item | Status | Notes |
 |---|---|---|---|
 | S2 | **Setup wizard**: runs by itself on first start, re-runnable from the settings panel ("Run setup again") | done (lean) | First-run setup card, five steps (Meet Goop, Check your setup with one-click installs, Voice, Safety and 3D lessons, Try it), opens by itself once and from the panel's Run setup again; `shell/Wizard.qml`. The agent-preset/key-file steps (S2a) stay in the config file for now.
-| S2a | Agent step: **presets** (Claude Code, OpenAI, xAI Grok, Gemini, OpenRouter, Ollama, custom URL), key entry (saved to a `chmod 600` file, never the config), **model list fetched from the endpoint** (`GET /models`) or Claude aliases with plain-language notes (fast/cheap vs smart), and a **Test connection** button | folded into S2 or later | Covered in part by the lean card; provider presets and key entry are still config-file only.
-| S2b | Voice step: install with a size warning and progress (~275 MB), **audition voices** with a Hear-it button, speed slider, skip option | folded into S2 or later | Covered in part by the lean card; provider presets and key entry are still config-file only.
-| S2d | Animations step: recommend a level from the hardware (core count, laptop/battery) | folded into S2 or later | Covered in part by the lean card; provider presets and key entry are still config-file only.
-| S2e | Final step: a real test (ask the agent, speak the answer) and a 3-line tour (peel, click, approve) | folded into S2 or later | Covered in part by the lean card; provider presets and key entry are still config-file only.
-| S2f | 3D lessons step: choose **On: ask me first** (default) / **On: build automatically** / **Off** (same `explainers` setting as the panel); shows the qt6-quick3d and claude-CLI checks from `doctor.py` with their hints (`sudo pacman -S qt6-quick3d`); the deno check (`sudo pacman -S deno`, required for lessons), a **Play a sample lesson** button (`goopctl explain3d jet_engine`) and one line on privacy (the topic and notes go to the model after you approve a card) | folded into S2 or later | Covered in part by the lean card; provider presets and key entry are still config-file only.
 | Q3 | **Multi-monitor support** | done (virtual-monitor tested) | The overlay follows the focused monitor and shifts positions by its origin. Tested on a Hyprland headless output; not yet on a real second display. A goop on a window of the other monitor is hidden until you are there; peeling a goop across monitors is untested.
 | Q4 | Config version + migrations for `omarchy plugin update` | done | `config_version` + `goop/migrate.py` + `settings.py migrate`; nothing to migrate yet (v1).
 | Q5 | Friendly first-run errors: a missing CLI/key opens the wizard at the right step instead of a bare message | partly | The setup card shows the exact fix for every missing piece; the agent's own bare error message when `claude` is missing is still raw.
@@ -52,7 +65,7 @@ file. Goal: install, see goop, and be talking to it within two minutes, with not
 
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| L8 | Marketplace review of issue #13859 (`[Plugin]: Goop`) | in progress, waiting on the bot and the reviewer | Submitted 2026-11-04. Three rounds of findings from `HANCORE-linux`, all fixed and merged: `91a8a53` (question off argv), `946ed93` (owner-only `~/.cache/goop`), `77e49fd` (round 3: lesson-code imports reproduced with deno and blocked, native reads follow the access setting, reply images stripped, spoken text off argv; PR #3). After each round the issue description was edited to the new `main` HEAD and the reviewer answered (round 3 reply 2026-11-17, comment 6960693813). Not yet seen: a bot re-run at `77e49fd` or a reviewer answer; labels `needs-fixes` and `security-review-required` are set and Goop is not listed. Next: check the issue before any further push (a new commit resets the pinned-commit review); once a maintainer applies `approved-and-verified`, later changes go through the "Plugin verification" form. Do not open a duplicate issue. Not live-checked: a full ask under the new read policy, and the reply bubble in the running shell. |
+| L8 | Marketplace review of updates | waiting on the reviewer | Goop is listed (2026-11-23, snapshot `dcda1b3`). Update request: marketplace issue #15873, now at `fda1cc9` (vertex budget fix, PR #7), answered 2026-11-29. Do not merge into `main` until it is settled. |
 | L9 | README gallery and setup-card screenshots (owner did not like the old screenshots and feature list) | done locally, push later | Built on branch `l9-readme-gallery`: frames from `goop-marketing/brag-output/goop-hero.mp4`, setup-card stills from `goop-marketing/stills/` (steps 1 and 4 only; steps 2, 3 and 5 would need a live capture on workspace 9). Not pushed on purpose: wait until the marketplace review of #13859 settles so the pinned commit is not disturbed. |
 | M1 | Marketing videos with `latent-spaces/brag` | todo | Evaluate first in a scratch dir (needs Node 22+, ffmpeg, `npx hyperframes`). One run = one ~20 s video, so one run per feature: peel, voice, approvals. |
 | V3 | Squash and stretch on pick-up and landing; jelly settle | todo | |
