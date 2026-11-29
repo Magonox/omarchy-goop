@@ -5,6 +5,9 @@ Work is planned in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 
 ## [Unreleased]
 
+### Security
+- L8: a model sheet can no longer use up memory before it is refused. The vertex limit is charged while shapes and `radial` copies are built (not measured afterwards), all components of a lesson share a limit of 200,000 vertices, and no component past the 24-part limit is built. `daemon/tests/test_vertex_budget.py`.
+
 ### Added
 - `SECURITY.md` (how to report a vulnerability privately, what counts, what Goop sends where) and GitHub issue templates (bug report asking for the `daemon/doctor.py` output and redacted logs, idea or feature request including the 3D topic, a link to the private security route). `CONTRIBUTING.md` points to both.
 - **Gear links.** In a model sheet only the driver of a mechanism has a real period; every part it drives gives just its axis and pivot, and `links` say how it is driven: `mesh` (gears touching, at a connection point), `chain` or `belt` (same way round, with a ratio), `shaft` (turn as one). Speeds and directions are worked out from the geometry (`blueprint._links`): at the point where two gears touch both surfaces must move together, which gives the right direction for side-by-side gears, crown wheels and pinions alike, and the speed from the two radii. Turning one part of a train turns all of it. Mistakes (no contact point, a driven part given its own speed, a chain without a ratio, a part nothing drives) go back to the model as sentences. The prompt asks for one driver, links, gear teeth (radial boxes) and a cutaway when gears are explained.

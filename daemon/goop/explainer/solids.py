@@ -20,7 +20,7 @@ import math
 from . import members, vocab
 
 AXES = {"x": [1.0, 0.0, 0.0], "y": [0.0, 1.0, 0.0], "z": [0.0, 0.0, 1.0]}
-LIMITS = {"features": 80, "count": (2, 64), "profile": (2, 24), "points": (2, 24), "radius": (0.005, 12.0), "coord": 10.0, "vertices": 80000}
+LIMITS = {"features": 80, "count": (2, 64), "profile": (2, 24), "points": (2, 24), "radius": (0.005, 12.0), "coord": 10.0, "vertices": 80000, "model_vertices": 200000}
 SHAPES = ("box", "beam", "cylinder", "tube", "ring", "revolve", "sphere", "band", "radial")
 
 
@@ -307,8 +307,18 @@ def _look(material):
     return "glass" if material == "glass" else "glow" if material == "flame" else "solid"
 
 
-def compile_feature(f, material="steel", depth=0):
-    """[mesh] for one feature (its meshes carry `look` and `material`), or ValueError."""
+def vertex_count(meshes):
+    return sum(len(m["p"]) // 3 for m in meshes)
+
+
+def _charge(count, room):
+    if count > room:
+        raise ValueError("too many triangles: use fewer or simpler features")
+
+
+def compile_feature(f, material="steel", depth=0, room=None):
+    """[mesh] for one feature (its meshes carry `look` and `material`), or ValueError. `room` is how many more vertices may be made."""
+    room = LIMITS["vertices"] if room is None else room
     if not isinstance(f, dict) or f.get("shape") not in SHAPES:
         raise ValueError(f"a feature must be an object with a shape, one of: {', '.join(SHAPES)}")
     kind = f["shape"]
@@ -356,6 +366,7 @@ def compile_feature(f, material="steel", depth=0):
             raise ValueError(f"{what}: points must be {lo}-{hi} points [x, y, z]")
         w, t = _pos(f, "width", what, 0.005, 20), _pos(f, "thickness", what, 0.005, 20)
         parts = [beam(pts[k], pts[k + 1], w, t, f.get("normal") or [0, 0, 1]) for k in range(len(pts) - 1)]
+        _charge(vertex_count(parts), room)
         return [{"look": _look(mat), "material": mat, **g} for g in parts]
     else:                                                          # radial
         if depth:
@@ -365,27 +376,30 @@ def compile_feature(f, material="steel", depth=0):
         if not (isinstance(n, int) and lo <= n <= hi):
             raise ValueError(f"{what}: count must be a whole number between {lo} and {hi}")
         centre, axis = _vec(f, "center", what), _axis(f, what, "z")
-        base = compile_feature(f.get("item"), mat, depth + 1)
+        base = compile_feature(f.get("item"), mat, depth + 1, room)
+        _charge(vertex_count(base) * n, room)                      # before any copy is made
         out = []
         for k in range(n):
             for g in base:
                 out.append({**g, **rotate_about(g, centre, axis, 360.0 * k / n)} if k else g)
         return out
+    _charge(len(mesh["p"]) // 3, room)
     return [{"look": _look(mat), "material": mat, **mesh}]
 
 
-def compile_component(features, material="steel"):
-    """All meshes of a component, in the shared frame. ValueError with a sentence if a feature is wrong."""
+def compile_component(features, material="steel", room=None):
+    """All meshes of a component, in the shared frame. ValueError with a sentence if a feature is wrong or it would go over the vertex limit."""
+    room = LIMITS["vertices"] if room is None else min(room, LIMITS["vertices"])
     if not (isinstance(features, list) and 1 <= len(features) <= LIMITS["features"]):
         raise ValueError(f"features must be a list of 1-{LIMITS['features']} features")
     out = []
     for n, f in enumerate(features, 1):
         try:
-            out += compile_feature(f, material)
+            made = compile_feature(f, material, room=room)
         except ValueError as e:
             raise ValueError(f"feature {n}: {e}")
-    if sum(len(m["p"]) // 3 for m in out) > LIMITS["vertices"]:
-        raise ValueError("too many triangles: use fewer or simpler features")
+        room -= vertex_count(made)
+        out += made
     return out
 
 

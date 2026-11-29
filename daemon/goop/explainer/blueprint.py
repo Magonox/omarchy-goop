@@ -6,7 +6,7 @@ centres), and its code only draws ONE copy filling the box.
 This module checks a blueprint the way an engineer would: parts that pass through each other and parts floating loose are errors with numbers in them, so the model can fix them."""
 import copy, math, re
 
-from . import members, solids
+from . import members, solids, vocab
 
 LIMITS = {"coord": 10.0, "size": (0.1, 10.0), "copies": (1, 8), "overlap": 0.35, "radius": (0.03, 0.6), "joints": 40}
 _NAME = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
@@ -70,7 +70,9 @@ def resolve(story):
                     errs.append(f"joint {name!r}: the name must be lowercase letters, digits or _ and the point [x, y, z] with each coordinate within +-{LIMITS['coord']:g}")
                 else:
                     clean[name] = [float(v) for v in c]
-    for p in out.get("parts", []) if isinstance(out.get("parts"), list) else []:
+    room = solids.LIMITS["model_vertices"]          # shared by all sheet components
+    listed = out.get("parts") if isinstance(out.get("parts"), list) else []
+    for p in listed[:vocab.LIMITS["parts"][1]]:     # this runs before the part count is checked: never build past it
         if not isinstance(p, dict):
             continue
         pid = p.get("id")
@@ -87,7 +89,8 @@ def resolve(story):
                     new.append(c)
             p["at"] = new
         if p.get("kind") == "solid":
-            errs += _solid(p)
+            errs += _solid(p, room)
+            room -= solids.vertex_count(p.get("_meshes", []))
             continue
         if p.get("kind") != "member":
             continue
@@ -225,11 +228,11 @@ def _links(story):
 VIEW_AXES = {"front": (0, 1), "side": (2, 1), "top": (0, 2)}       # which two axes of the shared frame each view shows: x and y, z and y, x and z
 
 
-def _solid(p):
+def _solid(p, room=None):
     """Build a sheet component from its features: its meshes (around its own centre), its box and place, its spin; and check what the sheet claims about it. Returns error sentences."""
     pid, errs = p.get("id"), []
     try:
-        meshes = solids.compile_component(p.get("features"), p.get("material", "steel"))
+        meshes = solids.compile_component(p.get("features"), p.get("material", "steel"), room)
     except ValueError as e:
         return [f"component {pid!r}: {e}"]
     lo, hi = solids.bounds(meshes)
