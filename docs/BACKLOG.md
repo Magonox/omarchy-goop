@@ -38,7 +38,6 @@ Claude consumer accounts require age 18+ and cannot be shared; the grown-up page
 | ID | Item | Status | Notes |
 |---|---|---|---|
 | K1 | Approval card shows everything and explains it | doing | Built and tested; not yet checked on screen. Full list (scrolls), plain sentence, warning for risky commands, Deny as the safe default, Approve armed after a short delay. |
-| K2 | Safer file moves | doing | Built and tested; the Undo button is not yet checked on screen. Refuse hidden files and whole-home moves; refuse ambiguous folder names; Undo button. |
 | K3 | Automatic context follows the access level and the URL deny list | todo | `packet.py` sends window and page text with no card today. |
 | K4 | "Young user" setting | todo | Age-appropriate instructions in `agent/prompt.py`, on when chosen in the wizard. |
 | W1 | Never stuck | todo | Goop and wizard with no windows open; "Bring my goop here"; real readiness check (signed in, reachable, test reply); plain errors with a "Fix it" button (Q5); question timeout and Stop; microphone hang (untested); readable install failures. |
