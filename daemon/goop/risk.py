@@ -21,6 +21,8 @@ MEANING = {
     "screenshot": "Goop wants to take a picture of this window and send it to the AI.",
     "read_page": "Goop wants to send the words on this web page to the AI.",
     "read": "Goop wants to send what is inside this file to the AI.",
+    "context": "Goop wants to send what is in this window to the AI, along with your question.",
+    "list": "Goop wants to send the names of the files in a folder to the AI.",
     "lesson": "Goop wants to build a 3D lesson. This uses your AI plan and can cost money.",
 }
 

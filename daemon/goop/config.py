@@ -64,6 +64,11 @@ def is_denied(window, cfg=None):
     return any(re.search(p, title, re.I) for p in cfg["deny_title_regex"])
 
 
+def is_denied_page(title, url, cfg=None):
+    """The block list also covers a web page's own title and address, which the window title may not show."""
+    return is_denied({"class": "", "title": f"{title or ''} {url or ''}"}, cfg)
+
+
 def tts():
     """TTS settings with defaults filled in (a user config may override only some keys)."""
     return {**DEFAULTS["tts"], **load().get("tts", {})}

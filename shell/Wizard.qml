@@ -261,7 +261,7 @@ PanelWindow {
             Repeater {
                 model: [
                     { k: "ask", t: "Ask first (recommended)", d: "Asks before it acts. Plain read-only commands like ls run at once." },
-                    { k: "ask_all", t: "Ask for everything", d: "A card before every action, file read and screenshot." },
+                    { k: "ask_all", t: "Ask for everything", d: "A card before it looks at or does anything." },
                     { k: "look", t: "Look only", d: "It can see and read, but never change anything." }
                 ]
                 delegate: Choice { required property var modelData; title: modelData.t; note: modelData.d; selected: wz.app.access === modelData.k; onPicked: wz.set("access", modelData.k) }

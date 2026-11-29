@@ -12,7 +12,7 @@ Context is built fresh from the window at ask time. A window on the privacy deny
 import argparse, json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from goop import access, config, hypr, packet, private  # noqa: E402
+from goop import access, approvals, config, hypr, packet, private, risk  # noqa: E402
 from goop.agent import events, prompt, registry  # noqa: E402
 from goop.agent.base import AgentRequest  # noqa: E402
 
@@ -43,6 +43,19 @@ def native_reads_allowed(project_cwd, cfg):
     """Claude's own Read/Glob/Grep skip goop's approval cards, so they are offered only in a project folder and only when the access
     setting lets files in the window's folder be read at once ("Look only" and "Ask first" do; "Ask for everything" and read_files off/ask do not)."""
     return bool(project_cwd) and access.policy(cfg)["read"] == "folder"
+
+
+def share(pkt, address, cfg, ask=approvals.request):
+    """What of the window goes to the model with the question, by the access setting. "Ask for everything" shows one card first."""
+    policy = access.policy(cfg)
+    if policy["read"] != "folder":
+        pkt = packet.without_file_contents(pkt)
+    lines = packet.describe_content(pkt)
+    if policy["context"] != "ask" or not lines:
+        return pkt
+    yes = ask(address, "context", "If you say no, only your question and the window's name are sent.", "\n".join(lines),
+              explain=risk.meaning("context"))
+    return pkt if yes else packet.withhold(pkt)
 
 
 def main():
@@ -76,8 +89,13 @@ def main():
         return emit(events.error(str(e)))
 
     pkt = packet.build(window, shots=False)
+    if pkt["app_type"] == "denied":          # the page's own address or title is on the list, though the window's title was not
+        return emit(events.error("this page is on the privacy deny list, so I did not send anything"))
     proj = (pkt.get("context") or {}).get("project") or {}
-    project_cwd = proj.get("cwd") if proj.get("is_project") else None
+    # Claude reads a project's notes by itself when it runs inside the folder, so it only runs there when files may be read at once
+    project_cwd = proj.get("cwd") if proj.get("is_project") and access.policy(cfg)["read"] == "folder" else None
+    emit(events.start(provider.name, pkt["app_type"]))
+    pkt = share(pkt, a.address, cfg)
     native_reads = native_reads_allowed(project_cwd, cfg)
     private.makedirs(RUN_DIR)
 
@@ -92,7 +110,6 @@ def main():
         session=a.session, cwd=project_cwd or RUN_DIR, mcp_config=mcp,
         model=cfg.get("model"), read_paths=native_reads,
     )
-    emit(events.start(provider.name, pkt["app_type"]))
     for ev in provider.run(req):
         emit(ev)
         if ev["type"] == "done":

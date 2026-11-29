@@ -240,7 +240,7 @@ Panel {
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
             text: root.st.access === "look" ? "Goop can see and read, but never change anything."
-                : root.st.access === "ask_all" ? "Goop asks before every action, file read and screenshot."
+                : root.st.access === "ask_all" ? "Goop asks before it looks at anything or does anything."
                 : "Goop asks before it acts. Plain read-only commands (ls, cd, pwd) run at once."
           }
         }

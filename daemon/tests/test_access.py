@@ -15,9 +15,9 @@ def cfg(**kw):
 
 class Policy(unittest.TestCase):
     def test_levels_table(self):
-        self.assertEqual(access.policy({"access": "look"}), {"level": "look", "act": False, "auto_safe": False, "read": "folder", "screenshot": "auto"})
-        self.assertEqual(access.policy({"access": "ask"}), {"level": "ask", "act": True, "auto_safe": True, "read": "folder", "screenshot": "auto"})
-        self.assertEqual(access.policy({"access": "ask_all"}), {"level": "ask_all", "act": True, "auto_safe": False, "read": "ask", "screenshot": "ask"})
+        self.assertEqual(access.policy({"access": "look"}), {"level": "look", "act": False, "auto_safe": False, "read": "folder", "screenshot": "auto", "context": "auto"})
+        self.assertEqual(access.policy({"access": "ask"}), {"level": "ask", "act": True, "auto_safe": True, "read": "folder", "screenshot": "auto", "context": "auto"})
+        self.assertEqual(access.policy({"access": "ask_all"}), {"level": "ask_all", "act": True, "auto_safe": False, "read": "ask", "screenshot": "ask", "context": "ask"})
 
     def test_default_is_ask_first_and_junk_falls_back(self):
         for value in (None, "", "everything", 5, ["look"]):
