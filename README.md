@@ -110,7 +110,9 @@ Goop is good at *explaining how things work*, for yourself, a class or a curious
 
 ## Choosing the agent
 
-Goop talks to Claude Code by default (3D lessons are planned with the `claude` CLI for now). To use another LLM, add any **OpenAI-compatible** endpoint (OpenAI, xAI Grok, Gemini's
+Goop talks to Claude Code by default (3D lessons are planned with the `claude` CLI for now). `python3 daemon/connect.py choices` lists the named choices (OpenAI, Gemini, Grok,
+OpenRouter, Ollama, LM Studio, another address) and which local programs are running; `connect.py use <name>` tests one and switches only if it answers (a key goes in on stdin with `--stdin`).
+Only Claude has been tried for real so far. Or write the entry yourself: add any **OpenAI-compatible** endpoint (OpenAI, xAI Grok, Gemini's
 compatible endpoint, Ollama, LM Studio, OpenRouter, Groq, Together...) to `~/.config/goop/config.json`:
 
 ```json

@@ -5,6 +5,9 @@ Work is planned in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 
 ## [Unreleased]
 
+### Added
+- W2 (part): **the groundwork for connecting an AI by clicking** (no screen for it yet). `daemon/goop/presets.py` names the choices (Claude, OpenAI, Gemini, Grok, OpenRouter, Ollama, LM Studio, another address) with their cost and age notes; `daemon/connect.py` finds running local programs, lists models, and switches only when the new choice really answers. A pasted key arrives on stdin, is saved owner-only, never goes into the config or any output, and is only ever sent to the address it was given for. Only Claude is marked as tested.
+
 ### Fixed
 - W1 (part): **"Set up voice" in the bar popup opens the setup card** instead of running `setup.sh` in a terminal (`goopctl setup`), and also appears when only the listening part is missing.
 - **Talk and Type no longer follow you to another workspace.** The two buttons and the typing box stayed on screen after switching away from their goop. They now close when the goop goes out of sight, and the microphone with them.
