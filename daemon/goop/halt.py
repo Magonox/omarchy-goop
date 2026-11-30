@@ -7,6 +7,7 @@ import os, signal, threading, time
 from . import approvals
 
 LIMIT = 180                                # seconds of the AI working; time a card waits for the person does not count
+LOCAL_LIMIT = 360                          # a model on this computer is much slower
 KEEP = ("explain_run.py", "goop-explain")  # the lesson builder and player outlive the question that asked for them
 
 
@@ -103,7 +104,7 @@ class Limit:
         self.closed.set()
 
 
-def seconds(cfg):
+def seconds(cfg, local=False):
     """The limit from the config (`question_timeout`, seconds), for a slow model on this computer; anything odd means the default."""
     value = cfg.get("question_timeout")
-    return value if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 else LIMIT
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 else (LOCAL_LIMIT if local else LIMIT)

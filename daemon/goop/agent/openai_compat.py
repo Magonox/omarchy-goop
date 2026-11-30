@@ -3,7 +3,7 @@ compatible endpoint, Ollama, LM Studio, OpenRouter, Groq, Together...). Standard
 
 Tools run in this process through goop.tools, so the approval cards and every safety limit are exactly the ones the Claude
 provider uses. The API is stateless, so each goop's conversation is kept in a small history file (the "session")."""
-import base64, json, mimetypes, os, re, socket, time, urllib.error, urllib.request, uuid
+import base64, json, mimetypes, os, re, socket, time, urllib.error, urllib.parse, urllib.request, uuid
 
 from .. import access, private, tools
 from . import events
@@ -13,6 +13,14 @@ SESSION_DIR = os.path.expanduser("~/.cache/goop/sessions")
 MAX_STEPS = 8                 # model/tool round trips per question
 HISTORY_MESSAGES = 24         # how much of an earlier conversation is sent back
 SESSION_DAYS = 7
+THIS_COMPUTER = ("localhost", "127.0.0.1", "::1")
+# What a model on this computer is asked for unless its config entry says otherwise (null leaves one out). Thinking made a one-sentence
+# answer take 339 s instead of 5 s on a laptop processor; the token cap keeps replies short; a low temperature wanders less.
+LOCAL_DEFAULTS = {"reasoning_effort": "none", "max_tokens": 800, "temperature": 0.2}
+
+
+def is_local(url):
+    return urllib.parse.urlsplit(url or "").hostname in THIS_COMPUTER
 MAX_IMAGE_BYTES = 5_000_000
 _SESSION_ID = re.compile(r"^[0-9a-f]{32}$")
 
@@ -75,7 +83,10 @@ class OpenAICompatProvider(Provider):
         self.model = cfg.get("model") or ""
         self.key_env, self.key_file = cfg.get("api_key_env"), cfg.get("api_key_file")
         self.vision = bool(cfg.get("vision", False))
-        self.timeout = float(cfg.get("timeout", 120))
+        self.local = is_local(self.base_url)
+        self.timeout = float(cfg.get("timeout", 300 if self.local else 120))
+        self.extras = {k: cfg.get(k, v if self.local else None) for k, v in LOCAL_DEFAULTS.items()}
+        self.extras = {k: v for k, v in self.extras.items() if v is not None}
         self.capabilities = {"vision": self.vision, "mcp": False}
 
     # a key is required only if one is configured; a local server (Ollama...) needs none
@@ -103,7 +114,7 @@ class OpenAICompatProvider(Provider):
 
     # ---- HTTP ----
     def _post(self, messages):
-        body = {"model": self.model, "messages": messages, "tools": tool_definitions(), "tool_choice": "auto"}
+        body = {"model": self.model, "messages": messages, "tools": tool_definitions(), "tool_choice": "auto", **self.extras}
         headers = {"Content-Type": "application/json"}
         if self.api_key():
             headers["Authorization"] = "Bearer " + self.api_key()
@@ -112,7 +123,11 @@ class OpenAICompatProvider(Provider):
             with urllib.request.urlopen(req, timeout=self.timeout) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            raise ProviderError(self._http_message(e))
+            message = self._http_message(e)
+            if e.code == 400 and "reasoning_effort" in self.extras and re.search(r"reason|think", message, re.I):
+                del self.extras["reasoning_effort"]              # a server or model that does not know the switch: ask without it
+                return self._post(messages)
+            raise ProviderError(message)
         except urllib.error.URLError as e:
             raise ProviderError(f"cannot reach {self.base_url}: {e.reason}")
         except (socket.timeout, TimeoutError):
@@ -168,6 +183,7 @@ class OpenAICompatProvider(Provider):
             try:
                 resp = self._post(messages)
                 msg = resp["choices"][0]["message"]
+                cut = resp["choices"][0].get("finish_reason") == "length"
             except ProviderError as e:
                 yield events.error(str(e))
                 return
@@ -181,6 +197,11 @@ class OpenAICompatProvider(Provider):
             messages.append(assistant)
             new.append(assistant)
             if not calls:
+                if not content:
+                    yield events.error("the AI sent an empty answer")
+                    return
+                if cut:
+                    content += " \u2026 (I stopped there to keep it short.)"
                 sid = save_session(req.session, load_session(req.session) + new)
                 yield events.done(content, session=sid)
                 return

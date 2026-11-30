@@ -3,14 +3,16 @@
 Nothing changes unless the new choice really answers: the key is held in a temporary file for the test, and only a success
 writes the key file (0600) and the config. A key is read from stdin by daemon/connect.py, never taken from the command line,
 and is never printed or logged."""
-import json, os, urllib.error, urllib.parse, urllib.request
+import json, os, re, urllib.error, urllib.parse, urllib.request
 
 from . import config, private, readiness, settings
-from .agent.openai_compat import OpenAICompatProvider
+from .agent.openai_compat import THIS_COMPUTER, OpenAICompatProvider
 from .presets import PRESETS
 
 KEY_DIR = os.path.expanduser("~/.config/goop/keys")
-THIS_COMPUTER = ("localhost", "127.0.0.1", "::1")
+SOON = "Coming soon. For now choose Claude, or an AI on this computer."
+OURS = "goop-"                      # model variants Goop makes for itself; not offered as choices
+CONTEXT = 16384                     # Ollama's own default (4096) is too small for Goop's instructions, tools and a window's text
 
 
 def fail(message, **more):
@@ -53,7 +55,7 @@ def models(url, key=None, urlopen=urllib.request.urlopen, timeout=4):
     req = urllib.request.Request(url + "/models", headers={"Authorization": "Bearer " + key} if key else {})
     with urlopen(req, timeout=timeout) as r:
         data = json.load(r)
-    return sorted(m["id"] for m in data.get("data", []) if isinstance(m, dict) and isinstance(m.get("id"), str))
+    return sorted(m["id"] for m in data.get("data", []) if isinstance(m, dict) and isinstance(m.get("id"), str) and not m["id"].startswith(OURS))
 
 
 def saved_key(name, url):
@@ -86,6 +88,8 @@ def choices(urlopen=urllib.request.urlopen):
 
 
 def list_models(name, key=None, address=None, urlopen=urllib.request.urlopen):
+    if name in PRESETS and PRESETS[name]["status"] == "soon":
+        return fail(SOON, models=[])
     if name not in PRESETS or name == "claude":
         return fail("There is no model list for that choice.", models=[])
     url = address_of(name, address)
@@ -103,6 +107,18 @@ def list_models(name, key=None, address=None, urlopen=urllib.request.urlopen):
     return {"ok": True, "message": "", "models": found}
 
 
+def prepare_ollama(url, model, urlopen=urllib.request.urlopen):
+    """Make (or refresh) a variant of the model with enough room for Goop. -> its name. Raises OSError / ValueError."""
+    name = OURS + re.sub(r"[^a-z0-9._-]+", "-", model.lower().removesuffix(":latest"))
+    body = {"model": name, "from": model, "parameters": {"num_ctx": CONTEXT}, "stream": False}
+    req = urllib.request.Request(url.removesuffix("/v1") + "/api/create", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    with urlopen(req, timeout=120) as r:
+        if json.load(r).get("status") != "success":
+            raise ValueError("not created")
+    return name
+
+
 def use_claude(test=readiness.test_claude):
     result = test(config.DEFAULTS["model"])
     if result["ok"]:
@@ -110,12 +126,15 @@ def use_claude(test=readiness.test_claude):
     return result
 
 
-def use(name, key=None, model=None, address=None, vision=None, test=readiness.test_server, urlopen=urllib.request.urlopen):
+def use(name, key=None, model=None, address=None, vision=None, test=readiness.test_server, urlopen=urllib.request.urlopen,
+        prepare=prepare_ollama):
     """Try a choice and, only if it answers, save it and make it the one goops use. -> {ok, message, ...}"""
     if name not in PRESETS:
         return fail("That is not one of the choices.")
     if name == "claude":
         return use_claude()
+    if PRESETS[name]["status"] == "soon":
+        return fail(SOON)
     p, old = PRESETS[name], entry(name)
     url = address_of(name, address)
     try:
@@ -141,6 +160,11 @@ def use(name, key=None, model=None, address=None, vision=None, test=readiness.te
                         models=found["models"])
         model = found["models"][0]
 
+    if name == "ollama" and not model.startswith(OURS):
+        try:
+            model = prepare(url, model)
+        except (OSError, ValueError, AttributeError):
+            return fail("Goop could not prepare that model. Check that Ollama is running and the model is downloaded.")
     new = {**old, "base_url": url, "model": model}
     if vision is not None:
         new["vision"] = bool(vision)

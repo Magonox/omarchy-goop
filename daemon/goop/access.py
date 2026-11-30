@@ -48,8 +48,16 @@ def policy(cfg=None):
     return p
 
 
+def lessons_available(cfg=None):
+    """3D lessons are planned by Claude. With another AI they are off: building one would quietly use a Claude account."""
+    cfg = config.load() if cfg is None else cfg
+    return cfg.get("provider", "claude") == "claude"
+
+
 def explainers(cfg=None):
     cfg = config.load() if cfg is None else cfg
+    if not lessons_available(cfg):
+        return "never"                                    # the saved choice is kept for when Claude is used again
     return cfg.get("explainers") if cfg.get("explainers") in EXPLAIN_MODES else "offer"
 
 

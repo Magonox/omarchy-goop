@@ -112,7 +112,10 @@ Goop is good at *explaining how things work*, for yourself, a class or a curious
 
 Goop talks to Claude Code by default (3D lessons are planned with the `claude` CLI for now). `python3 daemon/connect.py choices` lists the named choices (OpenAI, Gemini, Grok,
 OpenRouter, Ollama, LM Studio, another address) and which local programs are running; `connect.py use <name>` tests one and switches only if it answers (a key goes in on stdin with `--stdin`).
-Only Claude has been tried for real so far. Or write the entry yourself: add any **OpenAI-compatible** endpoint (OpenAI, xAI Grok, Gemini's
+**An AI on this computer is experimental** (Ollama, LM Studio): replies may be slow or wrong, there are **no 3D lessons** (they need
+Claude), and Goop asks it not to think, to keep replies to 800 tokens and to use temperature 0.2 (change with `reasoning_effort`,
+`max_tokens`, `temperature` in its entry; `null` leaves one out). For Ollama it makes a `goop-...` copy of the model with room for
+16384 tokens. Online services are "coming soon" in `connect.py` until tried for real. Or write the entry yourself: add any **OpenAI-compatible** endpoint (OpenAI, xAI Grok, Gemini's
 compatible endpoint, Ollama, LM Studio, OpenRouter, Groq, Together...) to `~/.config/goop/config.json`:
 
 ```json

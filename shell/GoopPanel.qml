@@ -276,6 +276,7 @@ Panel {
             model: [{ k: "offer", t: "On: ask me first" }, { k: "auto", t: "On: build automatically" }, { k: "never", t: "Off" }]
             Button {
               required property var modelData
+              visible: root.st.provider === "claude"
               width: parent.width
               text: modelData.t
               leftAlign: true
@@ -295,7 +296,8 @@ Panel {
             color: root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
-            text: root.st.explainers === "auto" ? "Goop builds a narrated 3D model whenever it thinks one would help, without asking."
+            text: root.st.provider !== "claude" ? "Off: 3D lessons need Claude. Goop is using another AI (experimental), which may be slow or get things wrong."
+                : root.st.explainers === "auto" ? "Goop builds a narrated 3D model whenever it thinks one would help, without asking."
                 : root.st.explainers === "never" ? "3D lessons are off. Goop only explains in words."
                 : "Goop asks first, then builds a narrated 3D model of what you are reading."
           }

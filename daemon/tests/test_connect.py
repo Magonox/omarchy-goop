@@ -53,6 +53,11 @@ class Base(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(lambda: (server.shutdown(), server.server_close()))
         self.url = f"http://127.0.0.1:{server.server_port}/v1"
+        # online services are "coming soon" for people; their connection code is still tested here
+        for name in ("custom", "openai"):
+            patch = mock.patch.dict(presets.PRESETS[name], status="experimental")
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def saved(self):
         try:
@@ -156,7 +161,8 @@ class Looking(Base):
         self.assertEqual((found["ollama"]["running"], found["ollama"]["models"]), (True, ["tiny"]))
         self.assertFalse(found["lmstudio"]["running"])
         self.assertTrue(found["claude"]["active"])
-        self.assertEqual([n for n, c in found.items() if c["tested"]], ["claude"])
+        self.assertEqual([n for n, c in found.items() if c["status"] == "ready"], ["claude"])
+        self.assertEqual(sorted(n for n, c in found.items() if c["status"] == "experimental" and c["kind"] == "local"), ["lmstudio", "ollama"])
         self.assertIn("18+", found["claude"]["age"])
 
     def test_the_key_arrives_on_stdin_and_never_comes_back(self):

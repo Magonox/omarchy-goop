@@ -113,7 +113,7 @@ def main():
     except ValueError as e:
         return emit(errors.plain(str(e)))
 
-    limit = halt.Limit(a.address, halt.seconds(cfg), lambda: too_slow(a.address, provider))
+    limit = halt.Limit(a.address, halt.seconds(cfg, getattr(provider, "local", False)), lambda: too_slow(a.address, provider))
     try:
         answer(a, cfg, provider, window, command)
     finally:
@@ -143,7 +143,8 @@ def answer(a, cfg, provider, window, command):
 
     req = AgentRequest(
         command=command, packet=pkt, window_address=a.address,
-        system=prompt.system_for(access.level(cfg), lessons=access.explainers(cfg) != "never", young=cfg.get("young_user") is True), prompt=prompt.user_prompt(pkt, command),
+        system=prompt.system_for(access.level(cfg), lessons=access.explainers(cfg) != "never", young=cfg.get("young_user") is True,
+                                 claude=provider.name == "claude", local=getattr(provider, "local", False)), prompt=prompt.user_prompt(pkt, command),
         session=a.session, cwd=project_cwd or RUN_DIR, mcp_config=mcp,
         model=cfg.get("model"), read_paths=native_reads,
     )

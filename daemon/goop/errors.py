@@ -13,6 +13,7 @@ OWN = [
     ("goop is turned off", "Goop is switched off. Click the ghost at the top of the screen to turn it on.", False),
     ("did not arrive on stdin", "I did not get your question. Please ask again.", False),
     ("question was empty", "I did not get your question. Please ask again.", False),
+    ("sent an empty answer", "I did not get an answer. Try asking again, maybe in other words.", False),
     ("unknown provider", "The AI chosen in the settings is not set up.", True),
     ("has an unknown type", "The AI chosen in the settings is not set up.", True),
 ]

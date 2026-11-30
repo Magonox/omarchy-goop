@@ -51,11 +51,21 @@ YOUNG_USER = """- YOUNG USER: the person may be a child of about eleven. These r
   You are an AI, not a person, and you can be wrong; say so when it matters. Never promise to keep a secret."""
 
 
-def system_for(level, lessons=True, young=False):
+NEEDS_CLAUDE = ("- 3D lessons are not available with the AI Goop is using now (they need Claude). You have no tool for them; "
+                "if the user asks for one, say that plainly and explain in words.")
+LOCAL = ("- You are a small model on this computer. Answer in one or two short sentences. Use a tool only when the question needs it, "
+         "and never take a screenshot or read the window for a general question.")
+
+
+def system_for(level, lessons=True, young=False, claude=True, local=False):
     notes = [ACCESS_NOTES.get(level, "")]
     if young:
         notes.append(YOUNG_USER)
-    if not lessons:
+    if local:
+        notes.append(LOCAL)
+    if not claude:
+        notes.append(NEEDS_CLAUDE)
+    elif not lessons:
         notes.append("- 3D lessons are switched off, so you have no tool for them; just explain in words.")
     return SYSTEM + "".join("\n" + n for n in notes if n)
 

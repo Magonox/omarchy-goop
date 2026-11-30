@@ -310,10 +310,11 @@ PanelWindow {
                     { k: "auto", t: "Build automatically", d: "Builds one whenever it thinks it would help." },
                     { k: "never", t: "Off", d: "Goop only explains in words." }
                 ]
-                delegate: Choice { required property var modelData; title: modelData.t; note: modelData.d; selected: wz.app.explainers === modelData.k; onPicked: wz.set("explainers", modelData.k) }
+                delegate: Choice { required property var modelData; visible: wz.app.provider === "claude"; title: modelData.t; note: modelData.d; selected: wz.app.explainers === modelData.k; onPicked: wz.set("explainers", modelData.k) }
             }
             Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 11
-                   text: "A lesson takes about a minute to build and uses your Claude plan (roughly 20 to 40 cents on the API)." }
+                   text: wz.app.provider === "claude" ? "A lesson takes about a minute to build and uses your Claude plan (roughly 20 to 40 cents on the API)."
+                       : "Off: 3D lessons need Claude. Goop is using another AI (experimental), which may be slow or get things wrong." }
         }
 
         // ---------- 5: try it ----------

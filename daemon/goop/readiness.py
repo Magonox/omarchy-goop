@@ -54,6 +54,8 @@ def check_server(provider, urlopen=urllib.request.urlopen):
             return OK                                           # some servers have no model list; Test it settles it
         return result("unreachable", "The AI service is having trouble. Try again in a little while.")
     except (urllib.error.URLError, OSError, ValueError):
+        if getattr(provider, "local", False):
+            return result("unreachable", "The AI program on this computer is not running. Ask a grown-up to start it.")
         return result("unreachable", "Goop cannot reach the AI. Check the internet, or that the AI program on this computer is running.")
 
 
@@ -111,7 +113,7 @@ def test_server(provider):
     if not quick["ok"]:
         return quick
     from .agent.base import AgentRequest
-    provider.timeout = min(provider.timeout, TEST_TIMEOUT)
+    provider.timeout = min(provider.timeout, TEST_TIMEOUT * 3 if getattr(provider, "local", False) else TEST_TIMEOUT)      # a first load is slow
     req = AgentRequest(command="hi", packet={}, window_address="0x0", system="Reply with the single word OK. Use no tools.", prompt="Are you there?")
     for ev in provider.run(req):
         if ev["type"] == "done" and str(ev.get("text") or "").strip():

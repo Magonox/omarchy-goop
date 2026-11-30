@@ -126,6 +126,8 @@ def _spawn_builder(job):
 def explain_in_3d(address, args):
     """Plan a narrated 3D lesson about what the window shows and play it. Unless the user chose Auto, a card asks first (the offer)."""
     w, _ = _window(address)
+    if not access.lessons_available():
+        raise ToolError("3D lessons need Claude, and Goop is using another AI; tell the user that")
     mode = access.explainers()
     if mode == "never":
         raise ToolError("the user has switched 3D lessons off in the Goop settings")

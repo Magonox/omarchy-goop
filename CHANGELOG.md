@@ -6,6 +6,7 @@ Work is planned in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 ## [Unreleased]
 
 ### Added
+- W2 (part): **an AI on this computer is experimental, with safe defaults.** No thinking, replies capped at 800 tokens, a steadier temperature, more time, and for Ollama a model copy with room for Goop. 3D lessons are off with any AI but Claude (building one would have used a Claude account) and the setup card and bar popup say so. An empty reply now says there was no answer instead of "done". Online services show as "coming soon".
 - W2 (part): **the groundwork for connecting an AI by clicking** (no screen for it yet). `daemon/goop/presets.py` names the choices (Claude, OpenAI, Gemini, Grok, OpenRouter, Ollama, LM Studio, another address) with their cost and age notes; `daemon/connect.py` finds running local programs, lists models, and switches only when the new choice really answers. A pasted key arrives on stdin, is saved owner-only, never goes into the config or any output, and is only ever sent to the address it was given for. Only Claude is marked as tested.
 
 ### Fixed
