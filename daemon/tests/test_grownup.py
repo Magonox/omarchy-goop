@@ -1,4 +1,4 @@
-"""W3: page 2, "Ask a grown-up": which steps are done, what each button runs, and the model download."""
+"""W3: page 2, "Choose the AI": which steps are done, what each button runs, and the model download."""
 import io, json, os, unittest
 from unittest import mock
 
@@ -100,10 +100,11 @@ class Card(unittest.TestCase):
             self.qml = f.read()
 
     def test_the_page(self):
-        for words in ("Time to get a grown-up!", "I'm the grown-up", "Which AI should Goop use?", "For adults (18+). Accounts can't be shared.",
+        for words in ("Choose the AI", "Which AI should Goop use?", "For adults (18+). Accounts can't be shared.",
                       "Experimental", "Coming soon", "needs the password", "Finish later", "Optional extras", "Try again"):
             self.assertIn(words, self.qml)
-        self.assertNotIn("Recommended\", d: \"Sign in", self.qml)
+        for gone in ("Time to get a grown-up", "I'm the grown-up", "Ask a grown-up"):
+            self.assertNotIn(gone, self.qml)
 
     def test_page_one(self):
         page = self.qml.split("// ---------- 1: meet goop", 1)[1].split("// ---------- 2:", 1)[0]
@@ -111,11 +112,12 @@ class Card(unittest.TestCase):
             self.assertIn(words, page)
         self.assertIn("Let\'s set me up", self.qml)
 
-    def test_page_two_cannot_be_skipped_past_by_accident(self):
-        self.assertIn("visible: wz.step > 1 ", self.qml)                     # no "Skip setup" in the header on pages 1 and 2
+    def test_setup_can_be_skipped_from_any_page_but_page_two_has_no_next(self):
+        header = self.qml.split("// header:", 1)[1].split("// ---------- 1:", 1)[0]
+        self.assertIn('text: "Skip setup"', header)
+        self.assertNotIn("visible: wz.step", header)
+        self.assertEqual(self.qml.count('text: "Skip setup"'), 1)
         self.assertEqual(self.qml.count("visible: wz.step !== 1"), 1)        # no "Next" on page 2
-        connecting = self.qml.split("// 2c: connect", 1)[1].split("// ---------- 3:", 1)[0]
-        self.assertNotIn("wz.finish()", connecting)                          # after a failed test: try again or later
         self.assertNotIn("setup_version", self.qml.split("function finishLater()", 1)[1].split("\n", 1)[0])
 
     def test_the_card_gets_out_of_the_way_of_the_password_window(self):

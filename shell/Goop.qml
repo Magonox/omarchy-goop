@@ -347,7 +347,7 @@ PanelWindow {
         chipRects = c;
     }
     function chipSlot(i) { var k = Object.keys(chipRects); return i < k.length ? chipRects[k[i]] : null; }
-    // the setup card on a given page: 1 "Ask a grown-up" (Fix it under an error), 2 the checks and installs (Set up voice in the bar)
+    // the setup card on a given page: 1 "Choose the AI" (Fix it under an error), 2 the checks and installs (Set up voice in the bar)
     function openSetup(page) {
         wizardOpen = true;                         // showing the card resets it to page 1, so the page is chosen after
         wizardWin.aiReset();

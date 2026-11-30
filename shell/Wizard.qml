@@ -13,8 +13,8 @@ PanelWindow {
     screen: app.screen                        // on the monitor the overlay is on
     property int step: 0
     readonly property int steps: 5
-    // page 2, "Ask a grown-up": hand over -> choose -> connect. The logic (what is done, what a button runs) is daemon/goop/connect.py.
-    property string aiStage: "hand"         // hand | choose | connect
+    // page 2, "Choose the AI": choose -> connect -> extras. The logic (what is done, what a button runs) is daemon/goop/connect.py.
+    property string aiStage: "choose"       // choose | connect | extras
     property string aiPick: ""              // claude | ollama
     property string aiModel: ""
     property var aiSteps: []
@@ -25,7 +25,7 @@ PanelWindow {
     readonly property bool aiBusy: aiTester.running || aiDownload.running
     function aiStep(id) { for (var i = 0; i < aiSteps.length; i++) if (aiSteps[i].id === id) return aiSteps[i]; return null; }
     function aiRefresh() { if (aiPick !== "" && !aiStatus.running) { aiStatus.command = ["python3", paths.daemon + "/connect.py", "status", aiPick]; aiStatus.running = true; } }
-    function aiReset() { aiStage = "hand"; aiPick = ""; aiSteps = []; aiResult = null; aiProgress = ""; aiWaiting = ""; }
+    function aiReset() { aiStage = "choose"; aiPick = ""; aiSteps = []; aiResult = null; aiProgress = ""; aiWaiting = ""; }
     function aiChoose() { aiStage = "connect"; aiSteps = []; aiResult = null; aiRefresh(); }
     function aiDo(step) {
         aiResult = null;
@@ -212,11 +212,10 @@ PanelWindow {
             GoopMark { x: 2; y: -6; size: 42; color: wz.accent; animate: wz.visible }
             Text {
                 x: 58; anchors.verticalCenter: parent.verticalCenter
-                text: ["Meet Goop", "Ask a grown-up", "Voice", "Safety and 3D lessons", "Try it"][wz.step]
+                text: ["Meet Goop", "Choose the AI", "Voice", "Safety and 3D lessons", "Try it"][wz.step]
                 color: wz.ink; font.pixelSize: 20; font.weight: Font.DemiBold
             }
             Text {
-                visible: wz.step > 1                 // not on pages 1 and 2, so a child cannot skip the AI by accident
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 text: "Skip setup"; color: wz.dim; font.pixelSize: 12
                 MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: wz.finish() }
@@ -248,19 +247,10 @@ PanelWindow {
             }
         }
 
-        // ---------- 2: ask a grown-up ----------
+        // ---------- 2: choose the AI ----------
         Item {
             visible: wz.step === 1
             x: 24; y: 82; width: parent.width - 48; height: parent.height - 160
-
-            Column {    // 2a: hand over
-                visible: wz.aiStage === "hand"
-                width: parent.width; spacing: 18
-                Text { text: "Time to get a grown-up! \ud83d\ude4b"; color: wz.ink; font.pixelSize: 22; font.weight: Font.DemiBold }
-                Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 15; text: "They'll choose Goop's brain and type any passwords." }
-                Pill { text: "I'm the grown-up"; primary: true; onClicked: wz.aiStage = "choose" }
-                Pill { text: "Finish later"; onClicked: wz.finishLater() }
-            }
 
             Column {    // 2b: choose
                 visible: wz.aiStage === "choose"
@@ -295,10 +285,6 @@ PanelWindow {
                     spacing: 10
                     Pill { text: "Next"; primary: true; enabled: wz.aiPick !== ""; onClicked: wz.aiChoose() }
                     Pill { text: "Finish later"; onClicked: wz.finishLater() }
-                }
-                Text {      // the grown-up's way to turn the setup card off for good
-                    text: "Skip setup"; color: wz.dim; font.pixelSize: 12
-                    MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: wz.finish() }
                 }
             }
 
@@ -491,7 +477,6 @@ PanelWindow {
                 onClicked: {
                     if (wz.step === 1 && wz.aiStage === "extras") wz.aiStage = "connect";
                     else if (wz.step === 1 && wz.aiStage === "connect") { wz.aiStage = "choose"; wz.aiResult = null; }
-                    else if (wz.step === 1 && wz.aiStage === "choose") wz.aiStage = "hand";
                     else wz.step -= 1;
                 }
             }

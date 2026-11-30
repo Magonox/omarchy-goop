@@ -4,7 +4,7 @@
 #   goopctl list                      addresses of windows that have a goop
 #   goopctl bring                     bring a goop to the window you are using
 #   goopctl say <addr> "question"     ask that goop something
-#   goopctl grownup hand|choose|connect|waiting claude|ollama   show a part of setup page 2 (testing)
+#   goopctl grownup choose|connect|extras|waiting claude|ollama   show a part of setup page 2 (testing)
 #   goopctl setup                     open the setup card on its check and install page
 #   goopctl stop <addr>               stop that goop's question (what the Stop button does)
 #   goopctl speak <addr> "text"       say text aloud

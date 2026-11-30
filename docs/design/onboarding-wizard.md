@@ -6,7 +6,7 @@ Page 2 is built; the other pages are drafts. Today's wizard is `shell/Wizard.qml
 | Page | Status |
 |---|---|
 | 1. Meet Goop | agreed and built |
-| 2. Ask a grown-up | agreed and built; clicked through by the owner |
+| 2. Choose the AI | agreed and built; clicked through by the owner |
 | 3. Voice | draft, not signed off |
 | 4. How careful | draft, not signed off |
 | 5. Try it | draft, not signed off |
@@ -31,13 +31,7 @@ Throughout: large text, plain words, one main button per screen.
 - The "your voice stays on your computer" line moves to page 3.
 - Open: read the page aloud? Only possible once the voice is installed.
 
-## 2. Ask a grown-up (agreed, built and clicked through 2026-11-30)
-
-**2a. Hand over**
-> **Time to get a grown-up!** 🙋
-> They'll choose Goop's brain and type any passwords.
->
-> **[ I'm the grown-up ]**  ·  *Finish later*
+## 2. Choose the AI (agreed, built and clicked through 2026-11-30)
 
 **2b. Choose**
 > **Which AI should Goop use?**
@@ -76,7 +70,9 @@ terminal window; meanwhile the card is a strip at the bottom. "Finish later" doe
 that is missing, then **[ Done ]**. This replaces the old "Check your setup" page, which is removed; the full checklist stays in
 the bar popup. The choosing screen also says what is sent where.
 
-**Audience (owner, 2026-11-30):** parents do the setup; the wording only has to be understandable to an 11-year-old.
+**Audience (owner, 2026-11-30):** parents do the setup; the wording only has to be understandable to an 11-year-old. So the
+hand-over screen ("Time to get a grown-up!") was removed, page 2 was renamed from "Ask a grown-up", and "Skip setup" is in
+the header of every page again. This replaces the page 1 note below about moving it, and adds a third way out after a failed test.
 
 ## 3. Voice (draft)
 
