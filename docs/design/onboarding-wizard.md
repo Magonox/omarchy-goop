@@ -6,7 +6,7 @@ Page 2 is built; the other pages are drafts. Today's wizard is `shell/Wizard.qml
 | Page | Status |
 |---|---|
 | 1. Meet Goop | agreed |
-| 2. Ask a grown-up | agreed and built; not yet checked on screen |
+| 2. Ask a grown-up | agreed and built; clicked through by the owner |
 | 3. Voice | draft, not signed off |
 | 4. How careful | draft, not signed off |
 | 5. Try it | draft, not signed off |
@@ -31,7 +31,7 @@ Throughout: large text, plain words, one main button per screen.
 - The "your voice stays on your computer" line moves to page 3.
 - Open: read the page aloud? Only possible once the voice is installed.
 
-## 2. Ask a grown-up (agreed and built 2026-11-30)
+## 2. Ask a grown-up (agreed, built and clicked through 2026-11-30)
 
 **2a. Hand over**
 > **Time to get a grown-up!** 🙋
