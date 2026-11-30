@@ -1228,6 +1228,9 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "goop-ask"
     readonly property var spot: win.spotOf(win.askAddr !== "" ? win.askAddr : win.chooseAddr)
+    // Talk / Type and the box belong to their goop: when it goes out of sight (another workspace, window closed) they close, and the microphone with them
+    readonly property bool away: (win.askAddr !== "" || win.chooseAddr !== "") && !(spot && spot.vis)
+    onAwayChanged: if (away) Qt.callLater(function () { if (askWin.away) { win.askAddr = ""; win.chooseAddr = ""; } })
     onVisibleChanged: {
         if (visible && win.askAddr !== "") { input.text = ""; input.partial = false; autoSend.stop(); input.forceActiveFocus(); idle.restart(); }
         else if (visible) choiceKeys.forceActiveFocus();

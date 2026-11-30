@@ -29,3 +29,8 @@ class Talk(unittest.TestCase):
     def test_the_box_says_what_happened(self):
         for words in ("I can't hear you yet", "I did not hear anything", "The microphone did not work", ': win.sttNote !== "" ? win.sttNote'):
             self.assertIn(words, self.qml)
+
+    def test_talk_and_type_leave_with_their_goop(self):
+        ask = self.part('readonly property var spot: win.spotOf(win.askAddr !== ""', "onVisibleChanged")
+        for part in ("!(spot && spot.vis)", 'win.askAddr = ""; win.chooseAddr = "";'):
+            self.assertIn(part, ask)
