@@ -101,7 +101,7 @@ class Card(unittest.TestCase):
 
     def test_the_page(self):
         for words in ("Time to get a grown-up!", "I'm the grown-up", "Which AI should Goop use?", "For adults (18+). Accounts can't be shared.",
-                      "Experimental", "Coming soon", "needs the password", "Finish later", "Done, give it back", "Try again"):
+                      "Experimental", "Coming soon", "needs the password", "Finish later", "Optional extras", "Try again"):
             self.assertIn(words, self.qml)
         self.assertNotIn("Recommended\", d: \"Sign in", self.qml)
 
@@ -123,7 +123,7 @@ class Card(unittest.TestCase):
             self.assertIn(part, self.qml)
 
     def test_each_page_number_is_used_once(self):
-        for n in range(6):
+        for n in range(5):
             self.assertEqual(self.qml.count(f"visible: wz.step === {n}\n"), 1, n)
 
 

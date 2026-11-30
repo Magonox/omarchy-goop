@@ -58,7 +58,7 @@ Throughout: large text, plain words, one main button per screen.
 | 3. Test it | 3. Download the model (about 2 GB) |
 | | 4. Test it |
 
-> ✅ "It works!" → **[ Done, give it back ]**
+> ✅ "It works!" → **[ Next ]** (to the extras)
 > ❌ A plain reason → **[ Try again ]** or *Finish later*
 
 Agreed with the owner:
@@ -70,8 +70,13 @@ Agreed with the owner:
 
 How it is built: steps and commands in `daemon/goop/connect.py`, screen in `shell/Wizard.qml`. A password or sign-in happens in a
 terminal window; meanwhile the card is a strip at the bottom. "Finish later" does not mark setup as done. The local model is
-`qwen3.5:2b-q4_K_M`, the only one tried (unreliable; see CHANGELOG). The 3D packages stay on the check page, which is now page 3,
-so the pages below are numbered one lower here than on screen from page 3 on.
+`qwen3.5:2b-q4_K_M`, the only one tried (unreliable; see CHANGELOG).
+
+**2d. Extras** (after a test that worked, added 2026-11-30): the page reader, the 3D packages (Claude only) and any needed item
+that is missing, then **[ Done ]**. This replaces the old "Check your setup" page, which is removed; the full checklist stays in
+the bar popup. The choosing screen also says what is sent where.
+
+**Audience (owner, 2026-11-30):** parents do the setup; the wording only has to be understandable to an 11-year-old.
 
 ## 3. Voice (draft)
 

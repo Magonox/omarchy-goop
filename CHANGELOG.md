@@ -6,6 +6,7 @@ Work is planned in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 ## [Unreleased]
 
 ### Added
+- W3 (part): **five setup pages; "Check your setup" is gone.** Page 2 now ends with optional extras (page reader, 3D packages, anything needed that is missing) and says what is sent where; the voice page installs the voice itself.
 - W3 (part): **new setup page 1.** "Hi! I'm Goop." in large, plain words, saying it is an AI and can be wrong, with one button, "Let's set me up". "Skip setup" is no longer on it; it is on page 2's choosing screen.
 - W3 (part): **setup page 2, "Ask a grown-up".** A hand-over screen, a choice of Claude or an experimental AI on this computer (online services and LM Studio "coming soon"), then one button per step: install, sign in or start, download with progress, "Test it". Passwords are typed into a terminal window that Goop never reads, and the card moves to a strip at the bottom meanwhile. Page 2 moves on only after a test that worked; "Finish later" brings the card back next time. "Fix it" opens this page. `goopctl grownup <stage> <choice>` shows a part of it for testing.
 - W2 (part): **an AI on this computer is experimental, with safe defaults.** No thinking, replies capped at 800 tokens, a steadier temperature, more time, and for Ollama a model copy with room for Goop. 3D lessons are off with any AI but Claude (building one would have used a Claude account) and the setup card and bar popup say so. An empty reply now says there was no answer instead of "done". Online services show as "coming soon".

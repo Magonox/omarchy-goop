@@ -43,7 +43,7 @@ def checks(provider_name="claude", provider_problem=None, which=shutil.which, ex
         {"id": "listen", "label": "Talk to goops (microphone input)", "ok": has_module(STT_PACKAGE) and bool(which("parecord")), "required": False,
          "hint": "Press Set up voice, then Install voice and talking (about 160 MB, stays on this computer)"},
         {"id": "pagereader", "label": "Read web pages (Goop page reader)", "ok": browser_ready() if browser_up is None else browser_up, "required": False,
-         "hint": "Run bin/goop-install-pagereader, then restart Chromium (without it goops use screenshots of pages)"},
+         "hint": "In the setup card, test the AI and choose Install under Optional extras, then restart Chromium (without it goops use screenshots of pages)"},
         tool("audio", "Audio playback (paplay)", "paplay", False, "Install pipewire-pulse so goops can speak"),
         tool("typing", "Typing into terminals (wtype)", "wtype", False, "Install wtype so goops can type commands"),
         tool("pdf", "Reading PDFs (pdftotext)", "pdftotext", False, "Install poppler so goops can read PDFs"),
