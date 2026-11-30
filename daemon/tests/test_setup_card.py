@@ -37,8 +37,14 @@ class WizardSource(unittest.TestCase):
 
     def test_the_choices_it_offers_are_the_ones_the_daemon_accepts(self):
         src = source("Wizard.qml")
-        for k in settings.CHOICES["access"] + settings.CHOICES["explainers"]:
+        for k in settings.CHOICES["access"]:
             self.assertIn(f'k: "{k}"', src, k)
+        # 3D lessons are one switch here (on = ask first, off = never); "auto" is chosen in the bar popup
+        self.assertIn('wz.set("explainers", wz.app.explainers === "never" ? "offer" : "never")', src)
+        with open(os.path.join(os.path.dirname(__file__), "..", "..", "shell", "GoopPanel.qml")) as f:
+            panel = f.read()
+        for k in settings.CHOICES["explainers"]:
+            self.assertIn(f'k: "{k}"', panel, k)
 
     def test_it_is_wired_in_and_can_be_run_again_from_the_panel(self):
         self.assertIn("Wizard {", source("Goop.qml"))

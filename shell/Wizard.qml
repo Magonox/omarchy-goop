@@ -214,7 +214,7 @@ PanelWindow {
             GoopMark { x: 2; y: -6; size: 42; color: wz.accent; animate: wz.visible }
             Text {
                 x: 58; anchors.verticalCenter: parent.verticalCenter
-                text: ["Meet Goop", "Choose the AI", "Voice", "Safety and 3D lessons", "Try it"][wz.step]
+                text: ["Meet Goop", "Choose the AI", "Voice", "How careful", "Try it"][wz.step]
                 color: wz.ink; font.pixelSize: 20; font.weight: Font.DemiBold
             }
             Text {
@@ -420,41 +420,49 @@ PanelWindow {
             }
         }
 
-        // ---------- 4: safety and 3D lessons ----------
+        // ---------- 4: how careful ----------
         Column {
             visible: wz.step === 3
-            x: 24; y: 76; width: parent.width - 48; spacing: 6
-            Text { text: "HOW CAREFUL SHOULD GOOP BE?"; color: wz.dim; font.pixelSize: 11; font.letterSpacing: 1 }
+            x: 24; y: 82; width: parent.width - 48; spacing: 8
+            Text { text: "You're in charge"; color: wz.ink; font.pixelSize: 22; font.weight: Font.DemiBold }
+            Text { text: "How careful should Goop be?"; color: wz.ink; font.pixelSize: 15 }
             Repeater {
                 model: [
-                    { k: "ask", t: "Ask first (recommended)", d: "Asks before it acts. Plain read-only commands like ls run at once." },
-                    { k: "ask_all", t: "Ask for everything", d: "A card before it looks at or does anything." },
-                    { k: "look", t: "Look only", d: "It can see and read, but never change anything." }
+                    { k: "ask", t: "Ask first (recommended)", d: "Goop asks before it changes anything." },
+                    { k: "ask_all", t: "Ask for everything", d: "Goop also asks before it looks." },
+                    { k: "look", t: "Look only", d: "Goop can't change anything." }
                 ]
                 delegate: Choice { required property var modelData; title: modelData.t; note: modelData.d; selected: wz.app.access === modelData.k; onPicked: wz.set("access", modelData.k) }
             }
+            Item { width: 1; height: 6 }
             Row {
                 width: parent.width; spacing: 12
                 Column {
-                    width: parent.width - 60; spacing: 1
-                    Text { text: "A young person will use Goop"; color: wz.ink; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    Text { text: "Kid-friendly answers. A guide for the AI, not a filter."; color: wz.dim; font.pixelSize: 11 }
+                    width: parent.width - 60; spacing: 2
+                    Text { text: "A child will use Goop"; color: wz.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 12; text: "Kid-friendly answers. This guides the AI; it isn't a filter or a lock." }
                 }
                 Switch { on: wz.app.youngUser; onToggled: wz.set("young_user", wz.app.youngUser ? "false" : "true") }
             }
-            Item { width: 1; height: 4 }
-            Text { text: "3D LESSONS"; color: wz.dim; font.pixelSize: 11; font.letterSpacing: 1 }
-            Repeater {
-                model: [
-                    { k: "offer", t: "Ask me first (recommended)", d: "Goop offers a 3D lesson of what you are reading; a card asks before it builds." },
-                    { k: "auto", t: "Build automatically", d: "Builds one whenever it thinks it would help." },
-                    { k: "never", t: "Off", d: "Goop only explains in words." }
-                ]
-                delegate: Choice { required property var modelData; visible: wz.app.provider === "claude"; title: modelData.t; note: modelData.d; selected: wz.app.explainers === modelData.k; onPicked: wz.set("explainers", modelData.k) }
+            Item { width: 1; height: 6 }
+            Row {       // one switch here; "build without asking" is only in the bar popup, because it spends the plan unasked
+                visible: wz.app.provider === "claude"
+                width: parent.width; spacing: 12
+                Column {
+                    width: parent.width - 60; spacing: 2
+                    Text { text: "3D lessons"; color: wz.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 12
+                           text: wz.app.explainers === "never" ? "Off: Goop only explains in words."
+                               : wz.app.explainers === "auto" ? "On: Goop builds one without asking (change this in the bar popup). Each uses your Claude plan."
+                               : "Goop asks before it builds one. Each uses your Claude plan." }
+                }
+                Switch { on: wz.app.explainers !== "never"; onToggled: wz.set("explainers", wz.app.explainers === "never" ? "offer" : "never") }
             }
-            Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 11
-                   text: wz.app.provider === "claude" ? "A lesson takes about a minute to build and uses your Claude plan (roughly 20 to 40 cents on the API)."
-                       : "Off: 3D lessons need Claude. Goop is using another AI (experimental), which may be slow or get things wrong." }
+            Text {
+                visible: wz.app.provider !== "claude"
+                width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 12
+                text: "3D lessons need Claude. Goop is using another AI (experimental), which may be slow or get things wrong."
+            }
         }
 
         // ---------- 5: try it ----------

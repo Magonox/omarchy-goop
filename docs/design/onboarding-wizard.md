@@ -8,7 +8,7 @@ Page 2 is built; the other pages are drafts. Today's wizard is `shell/Wizard.qml
 | 1. Meet Goop | agreed and built |
 | 2. Choose the AI | agreed and built; clicked through by the owner |
 | 3. Voice | agreed and built |
-| 4. How careful | draft, not signed off |
+| 4. How careful | agreed and built |
 | 5. Try it | draft, not signed off |
 
 Owner's choices: one "Ask a grown-up" page for password, account and key; models are Claude sign-in, an online service with a key,
@@ -93,22 +93,24 @@ the header of every page again. This replaces the page 1 note below about moving
 - What the microphone test hears is shown on the card only, never sent to the AI. Leaving the page closes the microphone.
 - The on/off switches for speaking and talking are in the bar popup, not on this page.
 
-## 4. How careful (draft)
+## 4. How careful (agreed and built 2026-11-30)
 
-> **You're in charge** 🛡️
+> **You're in charge**
+> How careful should Goop be?
 >
 > ● **Ask first** (recommended): Goop asks before it changes anything.
-> ○ **Ask for everything**: Goop asks before it looks, too.
-> ○ **Look only**: Goop can't change anything.
+> ○ **Ask for everything:** Goop also asks before it looks.
+> ○ **Look only:** Goop can't change anything.
 >
-> ☑ I'm a young user: use kid-friendly answers
+> **A child will use Goop** (switch, off unless turned on): Kid-friendly answers. This guides the AI; it isn't a filter or a lock.
+>
+> **3D lessons** (switch, Claude only): Goop asks before it builds one. Each uses your Claude plan.
 >
 > **[ Next ]**
 
 - Do not title it "Goop always asks first": simple commands that only look run without asking.
-- "Ask for everything" is only true after K3 (window text is sent without asking today).
-- The young-user switch needs K4.
-- Today's page also has the 3D lessons choice (ask first, automatic, off); where it goes is not decided.
+- "Build automatically" is only in the bar popup, because it spends the plan without asking. If it is already on, the page says so.
+- With another AI the 3D switch is replaced by a line saying lessons need Claude.
 
 ## 5. Try it (draft)
 

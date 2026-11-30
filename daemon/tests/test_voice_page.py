@@ -29,6 +29,15 @@ class Words(unittest.TestCase):
         self.assertIn("grown-up", readiness.SIGNED_OUT["message"])           # everyday use is unchanged
 
 
+class HowCareful(unittest.TestCase):
+    def test_the_page(self):
+        page = read("shell", "Wizard.qml").split("// ---------- 4: how careful", 1)[1].split("// ---------- 5:", 1)[0]
+        for words in ("You're in charge", "How careful should Goop be?", "Goop asks before it changes anything.", "Goop also asks before it looks.",
+                      "A child will use Goop", "it isn't a filter or a lock", "Each uses your Claude plan", "3D lessons need Claude",
+                      "builds one without asking"):                              # the switch never hides that "auto" is on
+            self.assertIn(words, page)
+
+
 class Voice(unittest.TestCase):
     def test_the_page(self):
         page = read("shell", "Wizard.qml").split("// ---------- 3: voice", 1)[1].split("// ---------- 4:", 1)[0]
