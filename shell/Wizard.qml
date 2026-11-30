@@ -58,6 +58,15 @@ PanelWindow {
         else if (step === steps - 1) finish();
         else { step += 1; if (step === 2) refresh(); }
     }
+    property var answered: null             // what "Ask Goop" got back: {ok, message}
+    property string practice: ""            // "" | shown | no | yes
+    property bool practiceArmed: false      // like the real card, "Yes" wakes up a moment after it appears
+    readonly property bool lessonReady: app.provider === "claude" && ok("quick3d")
+    function backFromElsewhere() {
+        if (aiWaiting === "lesson") Quickshell.execDetached([paths.here + "/../bin/goop-explain", "--stop"]);
+        else aiRefresh();
+        aiWaiting = "";
+    }
     function finishLater() { app.wizardOpen = false; }      // setup is not marked done, so the card comes back next time
     property var checks: []
     property bool installing: false
@@ -69,6 +78,8 @@ PanelWindow {
     readonly property color ink: "#f0f0f4"
     readonly property color dim: "#9a9aa6"
     readonly property color panel: "#fb141418"
+    readonly property int body: 15          // one size for what you read, one for small notes
+    readonly property int small: 12
 
     visible: app.wizardOpen
     implicitWidth: 580
@@ -81,7 +92,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     WlrLayershell.namespace: "goop-setup"
 
-    onVisibleChanged: if (!visible) app.stopMicTest(); else { step = 0; installResult = null; aiReset(); refresh(); }
+    onVisibleChanged: if (!visible) app.stopMicTest(); else { step = 0; installResult = null; answered = null; practice = ""; aiReset(); refresh(); }
 
     function set(key, value) { Quickshell.execDetached(["python3", paths.daemon + "/settings.py", "set", key, String(value)]); }
     function refresh() { if (!doctor.running) doctor.running = true; }
@@ -129,6 +140,7 @@ PanelWindow {
 
     Process {
         id: aiStatus
+        onExited: if (command[3] !== wz.aiPick) Qt.callLater(wz.aiRefresh)
         stdout: StdioCollector { onStreamFinished: { try { var s = JSON.parse(text); if (s.choice === wz.aiPick) { wz.aiSteps = s.steps; wz.aiModel = s.model; wz.aiConnected = s.connected === true; } } catch (e) {} } }
     }
     Process {
@@ -141,6 +153,17 @@ PanelWindow {
         stdout: SplitParser { onRead: line => wz.aiDownloadEvent(line) }
         onExited: (code) => { if (code !== 0) wz.aiResult = { ok: false, message: "The download did not finish. Press Try again." }; }
     }
+    Process {
+        id: asker
+        command: ["python3", wz.paths.daemon + "/tryit.py"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { wz.answered = JSON.parse(text); } catch (e) { wz.answered = { ok: false, message: "No answer came back. Try again." }; }
+                if (wz.answered.ok && wz.step === 4 && wz.visible) wz.app.speak("setup", wz.answered.message);
+            }
+        }
+    }
+    Timer { id: practiceArm; interval: 1200; onTriggered: wz.practiceArmed = true }
     // ticks steps off as they are done in the other window
     Timer { interval: 3000; repeat: true; running: wz.visible && wz.step === 1 && wz.aiStage === "connect" && !wz.aiBusy; onTriggered: wz.aiRefresh() }
 
@@ -178,15 +201,15 @@ PanelWindow {
         property bool selected: false
         signal picked()
         width: parent ? parent.width : 400
-        height: 44; radius: 10
+        height: 48; radius: 10
         color: selected ? "#2a2024" : (ma2.containsMouse ? "#202026" : "transparent")
         border.width: 1; border.color: selected ? wz.accent : "#34343c"
         Rectangle { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; radius: 7; color: "transparent"; border.width: 2; border.color: ch.selected ? wz.accent : "#5a5a64"
             Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: wz.accent; visible: ch.selected } }
         Column {
             x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 50; spacing: 1
-            Text { text: ch.title; color: wz.ink; font.pixelSize: 13; font.weight: Font.DemiBold }
-            Text { text: ch.note; color: wz.dim; font.pixelSize: 11; width: parent.width; elide: Text.ElideRight }
+            Text { text: ch.title; color: wz.ink; font.pixelSize: wz.body; font.weight: Font.DemiBold }
+            Text { text: ch.note; color: wz.dim; font.pixelSize: wz.small; width: parent.width; elide: Text.ElideRight }
         }
         MouseArea { id: ma2; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.picked() }
     }
@@ -202,12 +225,13 @@ PanelWindow {
         readonly property var step: wz.aiStep(wz.aiWaiting)
         Text {
             x: 20; width: parent.width - 190; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 13
-            text: parent.step && parent.step.done ? "\u2713 Done. Close that window, then come back."
+            text: wz.aiWaiting === "lesson" ? "Watching the lesson. When you are done, come back."
+                : parent.step && parent.step.done ? "\u2713 Done. Close that window, then come back."
                 : parent.step && parent.step.password ? "Type the password in the other window. Goop never sees it."
                 : "Finish signing in with the other window and your web browser."
         }
         Pill { anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter; text: "Back to setup"; primary: true
-               onClicked: { wz.aiWaiting = ""; wz.aiRefresh(); } }
+               onClicked: wz.backFromElsewhere() }
     }
 
     Rectangle {
@@ -223,10 +247,20 @@ PanelWindow {
             id: head
             x: 24; y: 20; width: parent.width - 48; height: 40
             GoopMark { x: 2; y: -6; size: 42; color: wz.accent; animate: wz.visible }
-            Text {
-                x: 58; anchors.verticalCenter: parent.verticalCenter
-                text: ["Meet Goop", "Choose the AI", "Voice", "How careful", "Try it"][wz.step]
-                color: wz.ink; font.pixelSize: 20; font.weight: Font.DemiBold
+            Column {       // the one heading of every page
+                x: 58; anchors.verticalCenter: parent.verticalCenter; spacing: 1
+                Text {
+                    text: wz.step !== 1 ? ["Hi! I'm Goop.", "", "Give Goop a voice", "You're in charge", "Let's try Goop!"][wz.step]
+                        : wz.aiStage === "extras" ? "Optional extras"
+                        : wz.aiStage === "connect" ? (wz.aiPick === "claude" ? "Connect Claude" : "AI on this computer")
+                        : "Choose the AI"
+                    color: wz.ink; font.pixelSize: 20; font.weight: Font.DemiBold
+                }
+                Text {      // page 2 is three screens under one dot
+                    visible: text !== ""
+                    text: wz.step === 1 ? "Step " + (wz.aiStage === "choose" ? 1 : wz.aiStage === "connect" ? 2 : 3) + " of 3" : ""
+                    color: wz.dim; font.pixelSize: wz.small
+                }
             }
             Text {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -239,22 +273,18 @@ PanelWindow {
         Column {
             visible: wz.step === 0
             x: 24; y: 82; width: parent.width - 48; spacing: 22
-            Column {
-                width: parent.width; spacing: 6
-                Text { text: "Hi! I'm Goop."; color: wz.ink; font.pixelSize: 28; font.weight: Font.DemiBold }
-                Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 17; text: "I'm a little helper that sits on your windows." }
-            }
+            Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: wz.body; text: "I'm a little helper that sits on your windows." }
             Repeater {
                 model: [
                     { i: "\ud83d\udc46", t: "Click me", d: "and ask about what you see." },
                     { i: "\u270b", t: "I ask first", d: "before I change anything." },
-                    { i: "\ud83e\udd16", t: "I'm an AI", d: "not a person. I can be wrong, so check with a grown-up about anything important." }
+                    { i: "\ud83e\udd16", t: "I'm an AI,", d: "not a person. I can be wrong, so check with a grown-up about anything important." }
                 ]
                 delegate: Row {
                     required property var modelData
                     width: parent.width; spacing: 14
                     Text { text: modelData.i; font.pixelSize: 26; width: 36 }
-                    Text { width: parent.width - 50; wrapMode: Text.Wrap; textFormat: Text.StyledText; color: wz.ink; font.pixelSize: 17; lineHeight: 1.15
+                    Text { width: parent.width - 50; wrapMode: Text.Wrap; textFormat: Text.StyledText; color: wz.ink; font.pixelSize: wz.body; lineHeight: 1.15
                            text: "<b>" + modelData.t + "</b> " + modelData.d }
                 }
             }
@@ -268,8 +298,7 @@ PanelWindow {
             Column {    // 2b: choose
                 visible: wz.aiStage === "choose"
                 width: parent.width; spacing: 10
-                Text { text: "Which AI should Goop use?"; color: wz.ink; font.pixelSize: 16; font.weight: Font.DemiBold }
-                Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 12
+                Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: wz.small
                        text: "With Claude, what is in a window is sent to Claude when someone asks about it. With the AI on this computer it stays here. Voices stay here either way." }
                 Repeater {
                     model: [
@@ -288,8 +317,8 @@ PanelWindow {
                         Column {
                             id: words
                             x: 14; y: 10; width: parent.width - 28; spacing: 4
-                            Text { text: modelData.t; color: wz.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
-                            Text { text: modelData.d; width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 12 }
+                            Text { text: modelData.t; color: wz.ink; font.pixelSize: wz.body; font.weight: Font.DemiBold }
+                            Text { text: modelData.d; width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: wz.small }
                         }
                         MouseArea { anchors.fill: parent; enabled: parent.open; cursorShape: parent.open ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: wz.aiPick = modelData.k }
                     }
@@ -299,8 +328,9 @@ PanelWindow {
             Column {    // 2c: connect, one button at a time
                 visible: wz.aiStage === "connect"
                 width: parent.width; spacing: 12
-                Text { text: wz.aiPick === "claude" ? "Connect Claude" : "Set up the AI on this computer (experimental)"; color: wz.ink; font.pixelSize: 16; font.weight: Font.DemiBold }
-                Text { visible: wz.aiSteps.length === 0; text: "Checking..."; color: wz.dim; font.pixelSize: 13 }
+                Text { visible: wz.aiPick === "ollama"; width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: wz.small
+                       text: "Experimental: it may be slow or get things wrong, and has no 3D lessons." }
+                Text { visible: wz.aiSteps.length === 0; text: "Checking..."; color: wz.dim; font.pixelSize: wz.body }
                 Repeater {
                     model: wz.aiSteps
                     delegate: Row {
@@ -308,13 +338,13 @@ PanelWindow {
                         required property int index
                         readonly property bool tested: modelData.id === "test" && !!wz.aiResult && wz.aiResult.ok
                         spacing: 10
-                        Text { text: modelData.done || parent.tested ? "\u2713" : (index + 1) + "."; width: 18; font.pixelSize: 15; font.weight: Font.Bold
+                        Text { text: modelData.done || parent.tested ? "\u2713" : (index + 1) + "."; width: 18; font.pixelSize: wz.body; font.weight: Font.Bold
                                color: modelData.done || parent.tested ? "#6fcf8a" : wz.dim }
-                        Text { text: modelData.label + (modelData.password && !modelData.done ? "  (needs the password)" : ""); font.pixelSize: 14
+                        Text { text: modelData.label + (modelData.password && !modelData.done ? "  (needs the password)" : ""); font.pixelSize: wz.body
                                color: wz.aiNext && wz.aiNext.id === modelData.id ? wz.ink : wz.dim }
                     }
                 }
-                Text { visible: wz.aiConnected && !wz.aiResult; width: parent.width; wrapMode: Text.Wrap; color: "#6fcf8a"; font.pixelSize: 13
+                Text { visible: wz.aiConnected && !wz.aiResult; width: parent.width; wrapMode: Text.Wrap; color: "#6fcf8a"; font.pixelSize: wz.body
                        text: "\u2713 " + (wz.aiPick === "claude" ? "Claude" : "This AI") + " is already connected. Press Next, or Test it to make sure." }
                 Pill {
                     visible: !!wz.aiNext && !(wz.aiResult && wz.aiResult.ok)
@@ -325,12 +355,12 @@ PanelWindow {
                 }
                 Text {
                     visible: wz.aiBusy
-                    width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 13
+                    width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: wz.body
                     text: aiDownload.running ? wz.aiProgress : "Asking the AI one tiny question..."
                 }
                 Text {
                     visible: !!wz.aiResult && !wz.aiBusy
-                    width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: 14
+                    width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: wz.body
                     text: wz.aiResult ? wz.aiResult.message : ""
                     color: wz.aiResult && wz.aiResult.ok ? "#6fcf8a" : wz.accent
                 }
@@ -341,27 +371,26 @@ PanelWindow {
                 width: parent.width; spacing: 12
                 Repeater {
                     model: wz.checks.filter(function (c) { return c.required && !c.ok && c.id !== "agent"; })
-                    delegate: Text { required property var modelData; width: parent.width; wrapMode: Text.Wrap; color: wz.accent; font.pixelSize: 13
+                    delegate: Text { required property var modelData; width: parent.width; wrapMode: Text.Wrap; color: wz.accent; font.pixelSize: wz.body
                                      text: "\u2717 " + modelData.label + ": " + modelData.hint }
                 }
-                Text { text: "Optional extras"; color: wz.ink; font.pixelSize: 16; font.weight: Font.DemiBold }
-                Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 13
+                Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: wz.body
                        text: "Reading web pages: lets Goop read the page open in Chromium when asked. Without it, Goop looks at a picture of the page." }
                 Row {
                     spacing: 10
-                    Text { visible: wz.ok("pagereader"); text: "\u2713 Installed"; color: "#6fcf8a"; font.pixelSize: 13 }
+                    Text { visible: wz.ok("pagereader"); text: "\u2713 Installed"; color: "#6fcf8a"; font.pixelSize: wz.body }
                     Pill { visible: !wz.ok("pagereader"); text: wz.installResult && !wz.installResult.ok && wz.installWhat === "pagereader" ? "Try again" : "Install the page reader"
                            enabled: !wz.installing; onClicked: wz.run("pagereader") }
                 }
                 Text {
                     visible: wz.installWhat === "pagereader" && (wz.installing || !!wz.installResult)
-                    width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: 13
+                    width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: wz.body
                     color: wz.installing || !wz.installResult ? wz.ink : (wz.installResult.ok ? "#6fcf8a" : wz.accent)
                     text: wz.installing ? wz.installLine : (wz.installResult ? wz.installResult.message : "")
                 }
                 Text {
                     visible: wz.app.provider === "claude" && wz.pacmanLine !== ""
-                    width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 12
+                    width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: wz.small
                     text: "For 3D lessons, run this in a terminal:  " + wz.pacmanLine
                 }
             }
@@ -369,7 +398,7 @@ PanelWindow {
             Text {      // only while Next cannot be pressed: the small way out
                 visible: wz.aiStage !== "extras" && !wz.canNext
                 anchors.right: parent.right; anchors.bottom: parent.bottom
-                text: "Finish later"; color: wz.dim; font.pixelSize: 12
+                text: "Finish later"; color: wz.dim; font.pixelSize: wz.small
                 MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: wz.finishLater() }
             }
         }
@@ -379,32 +408,33 @@ PanelWindow {
             visible: wz.step === 2
             x: 24; y: 82; width: parent.width - 48; spacing: 14
             readonly property bool ready: wz.ok("voice") && wz.ok("listen")
-            Text { text: "Give Goop a voice"; color: wz.ink; font.pixelSize: 22; font.weight: Font.DemiBold }
-            Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 15; text: "Goop can talk and listen. Your voice stays on your computer." }
+            Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: wz.body; text: "Goop can talk and listen. Your voice stays on your computer." }
 
+            Text { visible: parent.ready; width: parent.width; wrapMode: Text.Wrap; color: "#6fcf8a"; font.pixelSize: wz.body
+                   text: "\u2713 The voice is ready. Try it, or press Next." }
             Row {
                 visible: !parent.ready
                 spacing: 10
                 Pill { text: wz.installResult && !wz.installResult.ok && wz.installWhat === "voice" ? "Try again" : "Get the voice"; primary: true
                        enabled: !wz.installing; onClicked: wz.run("voice") }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "A download that takes a few minutes"; color: wz.dim; font.pixelSize: 12 }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: "A download that takes a few minutes"; color: wz.dim; font.pixelSize: wz.small }
             }
             Text {
                 visible: wz.installWhat === "voice" && (wz.installing || !!wz.installResult)
-                width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: 13
+                width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: wz.body
                 color: wz.installing || !wz.installResult ? wz.ink : (wz.installResult.ok ? "#6fcf8a" : wz.accent)
                 text: wz.installing ? (wz.installLine + (wz.installSeconds >= 10 ? "  (" + wz.installSeconds + " seconds so far)" : ""))
                                     : (wz.installResult ? wz.installResult.message : "")
             }
 
-            Text { visible: parent.ready && !wz.app.gooEnabled; width: parent.width; wrapMode: Text.Wrap; color: wz.accent; font.pixelSize: 13
+            Text { visible: parent.ready && !wz.app.gooEnabled; width: parent.width; wrapMode: Text.Wrap; color: wz.accent; font.pixelSize: wz.body
                    text: "Goop is switched off. Turn it on with the ghost at the top of the screen to try these." }
             Pill {
                 visible: parent.ready
                 text: "Hear Goop"; enabled: wz.app.ttsReady && !wz.app.muted
                 onClicked: wz.app.speak(wz.app.perched.length ? wz.app.perched[0] : "setup", "Hi! I am Goop. Click me, then choose Talk or Type, and ask me anything.")
             }
-            Text { visible: parent.ready && wz.app.muted; color: wz.dim; font.pixelSize: 12; text: "Speaking is switched off in the bar popup." }
+            Text { visible: parent.ready && wz.app.muted; color: wz.dim; font.pixelSize: wz.small; text: "Speaking is switched off in the bar popup." }
             Pill {
                 visible: parent.ready
                 text: wz.app.micTesting ? "Stop listening" : "Try your microphone"
@@ -413,7 +443,7 @@ PanelWindow {
             }
             Text {
                 visible: parent.ready && text !== ""
-                width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: 14
+                width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: wz.body
                 readonly property bool good: !wz.app.micTesting && wz.app.micHeard !== ""
                 color: good ? "#6fcf8a" : wz.ink
                 text: !wz.app.sttEnabled ? "Talking is switched off in the bar popup."
@@ -428,8 +458,7 @@ PanelWindow {
         Column {
             visible: wz.step === 3
             x: 24; y: 82; width: parent.width - 48; spacing: 8
-            Text { text: "You're in charge"; color: wz.ink; font.pixelSize: 22; font.weight: Font.DemiBold }
-            Text { text: "How careful should Goop be?"; color: wz.ink; font.pixelSize: 15 }
+            Text { text: "How careful should Goop be?"; color: wz.ink; font.pixelSize: wz.body }
             Repeater {
                 model: [
                     { k: "ask", t: "Ask first (recommended)", d: "Goop asks before it changes anything." },
@@ -443,8 +472,8 @@ PanelWindow {
                 width: parent.width; spacing: 12
                 Column {
                     width: parent.width - 60; spacing: 2
-                    Text { text: "A child will use Goop"; color: wz.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
-                    Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 12; text: "Kid-friendly answers. This guides the AI; it isn't a filter or a lock." }
+                    Text { text: "A child will use Goop"; color: wz.ink; font.pixelSize: wz.body; font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: wz.small; text: "Kid-friendly answers. This guides the AI; it isn't a filter or a lock." }
                 }
                 Switch { on: wz.app.youngUser; onToggled: wz.set("young_user", wz.app.youngUser ? "false" : "true") }
             }
@@ -454,8 +483,8 @@ PanelWindow {
                 width: parent.width; spacing: 12
                 Column {
                     width: parent.width - 60; spacing: 2
-                    Text { text: "3D lessons"; color: wz.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
-                    Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 12
+                    Text { text: "3D lessons"; color: wz.ink; font.pixelSize: wz.body; font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: wz.small
                            text: wz.app.explainers === "never" ? "Off: Goop only explains in words."
                                : wz.app.explainers === "auto" ? "On: Goop builds one without asking (change this in the bar popup). Each uses your Claude plan."
                                : "Goop asks before it builds one. Each uses your Claude plan." }
@@ -464,7 +493,7 @@ PanelWindow {
             }
             Text {
                 visible: wz.app.provider !== "claude"
-                width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 12
+                width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: wz.small
                 text: "3D lessons need Claude. Goop is using another AI (experimental), which may be slow or get things wrong."
             }
         }
@@ -472,26 +501,55 @@ PanelWindow {
         // ---------- 5: try it ----------
         Column {
             visible: wz.step === 4
-            x: 24; y: 84; width: parent.width - 48; spacing: 16
-            Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 15; lineHeight: 1.25
-                   text: "Click the goop at the top of a window. Two buttons appear beside it:" }
+            x: 24; y: 82; width: parent.width - 48; spacing: 10
+
+            Text { text: "1. Ask something"; color: wz.ink; font.pixelSize: wz.body; font.weight: Font.DemiBold }
             Row {
-                spacing: 36; anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 10
+                Pill { text: asker.running ? "Thinking..." : "Ask Goop \u201cWhat can you do?\u201d"; enabled: !asker.running; onClicked: { wz.answered = null; asker.running = true; } }
+                Text { visible: wz.app.provider === "claude"; anchors.verticalCenter: parent.verticalCenter; text: "Uses a little of your plan"; color: wz.dim; font.pixelSize: wz.small }
+            }
+            Text {
+                visible: !!wz.answered
+                width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; maximumLineCount: 4; elide: Text.ElideRight; font.pixelSize: wz.body
+                text: wz.answered ? wz.answered.message : ""
+                color: wz.answered && wz.answered.ok ? "#6fcf8a" : wz.accent
+            }
+
+            Text { text: "2. Practise saying no"; color: wz.ink; font.pixelSize: wz.body; font.weight: Font.DemiBold }
+            Pill { visible: wz.practice === ""; text: "Show me a practice card"; onClicked: { wz.practice = "shown"; wz.practiceArmed = false; practiceArm.restart(); } }
+            Rectangle {     // looks like the real card; nothing is behind its buttons
+                visible: wz.practice === "shown"
+                width: parent.width; height: card.implicitHeight + 20; radius: 12; color: "#1c1c22"; border.width: 1.5; border.color: wz.accent
                 Column {
-                    spacing: 6
-                    Rectangle { width: 54; height: 54; radius: 27; color: "#1c1c22"; border.width: 1.5; border.color: Qt.alpha(wz.accent, 0.85); anchors.horizontalCenter: parent.horizontalCenter
-                        MicGlyph { anchors.centerIn: parent; scale: 1.5 } }
-                    Text { text: "Talk"; color: wz.ink; font.pixelSize: 13; font.weight: Font.DemiBold; anchors.horizontalCenter: parent.horizontalCenter }
-                }
-                Column {
-                    spacing: 6
-                    Rectangle { width: 54; height: 54; radius: 27; color: "#1c1c22"; border.width: 1.5; border.color: Qt.alpha(wz.accent, 0.85); anchors.horizontalCenter: parent.horizontalCenter
-                        PencilGlyph { anchors.centerIn: parent; scale: 1.5 } }
-                    Text { text: "Type"; color: wz.ink; font.pixelSize: 13; font.weight: Font.DemiBold; anchors.horizontalCenter: parent.horizontalCenter }
+                    id: card
+                    x: 12; y: 10; width: parent.width - 24; spacing: 8
+                    Text { text: "PRACTICE \u00b7 nothing will happen, whatever you press"; color: wz.dim; font.pixelSize: wz.small }
+                    Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: wz.small
+                           text: "Goop wants to type a command for you. Commands can change or delete things on this computer." }
+                    Text { text: "ls"; color: wz.ink; font.family: "monospace"; font.pixelSize: wz.body }
+                    Row {
+                        spacing: 10
+                        Pill { text: "No, don't"; primary: true; onClicked: wz.practice = "no" }
+                        Pill { text: "Yes, do it"; enabled: wz.practiceArmed; onClicked: wz.practice = "yes" }
+                    }
                 }
             }
-            Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 13; lineHeight: 1.25
-                   text: (wz.app.provider === "claude" ? "Try: \"Explain how this page works with a 3D model.\"  " : "Try: \"What can you see here?\"  ") + "You can drag a goop onto another window to give it a copy, and change anything later from the ghost icon in the bar." }
+            Text {
+                visible: wz.practice === "no" || wz.practice === "yes"
+                width: parent.width; wrapMode: Text.Wrap; color: "#6fcf8a"; font.pixelSize: wz.body
+                text: wz.practice === "no" ? "\u2713 Great! You're in charge." : "\u2713 On a real card, that lets Goop do it. Read it first!"
+            }
+
+            Text { visible: wz.lessonReady; text: "3. Watch a 3D lesson"; color: wz.ink; font.pixelSize: wz.body; font.weight: Font.DemiBold }
+            Pill {
+                visible: wz.lessonReady; text: "Show me a jet engine"
+                onClicked: { wz.aiWaiting = "lesson"; Quickshell.execDetached([wz.paths.here + "/../bin/goop-explain", "jet_engine"]); }
+            }
+
+            Item { width: 1; height: 2 }
+            Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: wz.small; lineHeight: 1.2
+                   text: "Where to find Goop: click the ghost at the top of the screen, then Bring my goop here. Drag a goop onto another window to make a copy." }
         }
 
         // footer: dots, Back, Next

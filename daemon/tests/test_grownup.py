@@ -110,7 +110,7 @@ class Card(unittest.TestCase):
             self.qml = f.read()
 
     def test_the_page(self):
-        for words in ("Choose the AI", "Which AI should Goop use?", "For adults (18+). Accounts can't be shared.",
+        for words in ("Choose the AI", "Step ", "For adults (18+). Accounts can't be shared.",
                       "Experimental", "Coming soon", "needs the password", "Finish later", "Optional extras", "Try again"):
             self.assertIn(words, self.qml)
         for gone in ("Time to get a grown-up", "I'm the grown-up", "Ask a grown-up"):
@@ -118,8 +118,9 @@ class Card(unittest.TestCase):
 
     def test_page_one(self):
         page = self.qml.split("// ---------- 1: meet goop", 1)[1].split("// ---------- 2:", 1)[0]
-        for words in ("Hi! I'm Goop.", "Click me", "I ask first", "I'm an AI", "I can be wrong"):
+        for words in ("Click me", "I ask first", "I'm an AI,", "I can be wrong"):
             self.assertIn(words, page)
+        self.assertIn("Hi! I'm Goop.", self.qml)
         self.assertIn("Let\'s set me up", self.qml)
 
     def test_setup_can_be_skipped_from_any_page(self):

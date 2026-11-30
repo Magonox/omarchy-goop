@@ -9,7 +9,7 @@ Page 2 is built; the other pages are drafts. Today's wizard is `shell/Wizard.qml
 | 2. Choose the AI | agreed and built; clicked through by the owner |
 | 3. Voice | agreed and built |
 | 4. How careful | agreed and built |
-| 5. Try it | draft, not signed off |
+| 5. Try it | agreed and built |
 
 Owner's choices: one "Ask a grown-up" page for password, account and key; models are Claude sign-in, an online service with a key,
 Ollama, LM Studio or another local server; safety fixes before the wizard.
@@ -116,7 +116,7 @@ the header of every page again. This replaces the page 1 note below about moving
 - "Build automatically" is only in the bar popup, because it spends the plan without asking. If it is already on, the page says so.
 - With another AI the 3D switch is replaced by a line saying lessons need Claude.
 
-## 5. Try it (draft)
+## 5. Try it (agreed and built 2026-11-30)
 
 > **Let's try Goop!** 🎉
 >
@@ -138,7 +138,9 @@ the header of every page again. This replaces the page 1 note below about moving
 >
 > **[ Finish ]**
 
-- The practice card is the real K1 card with a pretend action.
-- The jet engine lesson is already written (`goopctl explain3d jet_engine`): no AI call. Shown only if the 3D packages were installed.
-- "Bring my goop here" does not exist yet (W1).
-- If the question fails: plain reason and **Get a grown-up**, back to page 2.
+- The practice card is drawn on the setup card to look like the real one (the real one hangs under a goop, which the setup card
+  would cover). It has no action behind it.
+- "Ask Goop" sends only that question, with no tools and nothing from any window.
+- The jet engine lesson is already written (no AI call). Shown with Claude and the 3D package; the card is a strip while it plays.
+
+**Layout (all pages):** one heading, in the header; body text 15, small notes 12; page 2 shows "Step 1 of 3".

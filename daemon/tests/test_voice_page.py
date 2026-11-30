@@ -32,7 +32,7 @@ class Words(unittest.TestCase):
 class HowCareful(unittest.TestCase):
     def test_the_page(self):
         page = read("shell", "Wizard.qml").split("// ---------- 4: how careful", 1)[1].split("// ---------- 5:", 1)[0]
-        for words in ("You're in charge", "How careful should Goop be?", "Goop asks before it changes anything.", "Goop also asks before it looks.",
+        for words in ("How careful should Goop be?", "Goop asks before it changes anything.", "Goop also asks before it looks.",
                       "A child will use Goop", "it isn't a filter or a lock", "Each uses your Claude plan", "3D lessons need Claude",
                       "builds one without asking"):                              # the switch never hides that "auto" is on
             self.assertIn(words, page)
@@ -41,7 +41,7 @@ class HowCareful(unittest.TestCase):
 class Voice(unittest.TestCase):
     def test_the_page(self):
         page = read("shell", "Wizard.qml").split("// ---------- 3: voice", 1)[1].split("// ---------- 4:", 1)[0]
-        for words in ("Give Goop a voice", "Your voice stays on your computer", "Get the voice", "Hear Goop", "Try your microphone",
+        for words in ("The voice is ready", "Your voice stays on your computer", "Get the voice", "Hear Goop", "Try your microphone",
                       "I heard:"):
             self.assertIn(words, page)
         self.assertNotIn("Switch {", page)

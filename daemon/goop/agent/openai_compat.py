@@ -84,6 +84,7 @@ class OpenAICompatProvider(Provider):
         self.key_env, self.key_file = cfg.get("api_key_env"), cfg.get("api_key_file")
         self.vision = bool(cfg.get("vision", False))
         self.local = is_local(self.base_url)
+        self.offer_tools = True          # the setup card's "Ask Goop" turns this off: just an answer
         self.timeout = float(cfg.get("timeout", 300 if self.local else 120))
         self.extras = {k: cfg.get(k, v if self.local else None) for k, v in LOCAL_DEFAULTS.items()}
         self.extras = {k: v for k, v in self.extras.items() if v is not None}
@@ -114,7 +115,9 @@ class OpenAICompatProvider(Provider):
 
     # ---- HTTP ----
     def _post(self, messages):
-        body = {"model": self.model, "messages": messages, "tools": tool_definitions(), "tool_choice": "auto", **self.extras}
+        body = {"model": self.model, "messages": messages, **self.extras}
+        if self.offer_tools:
+            body.update(tools=tool_definitions(), tool_choice="auto")
         headers = {"Content-Type": "application/json"}
         if self.api_key():
             headers["Authorization"] = "Bearer " + self.api_key()

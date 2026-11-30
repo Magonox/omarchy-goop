@@ -6,6 +6,7 @@ Work is planned in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 ## [Unreleased]
 
 ### Added
+- W3: **one layout for all five setup pages, and a new last page.** One heading per page, two text sizes, "Step 1 of 3" on page 2, the voice page says when it is ready. "Let's try Goop!": ask it something, practise saying no on a pretend card, watch a ready-made 3D lesson.
 - W3 (part): **one button moves on, in the same place on every setup page.** Buttons inside a page only do things, with the result under them. An AI that is already connected no longer has to be tested again to get past page 2.
 - W3 (part): **new "How careful" page** ("You're in charge"): the three access levels, "A child will use Goop", and one 3D lessons switch; "build automatically" is chosen in the bar popup.
 - W3 (part): **new voice page** ("Give Goop a voice"): get the voice, hear Goop, and try your microphone, which shows what it heard without sending it anywhere. Setup screens now give the parent plain instructions; "ask a grown-up" stays for everyday use.
