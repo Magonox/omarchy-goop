@@ -25,8 +25,8 @@ PanelWindow {
     readonly property bool aiBusy: aiTester.running || aiDownload.running
     function aiStep(id) { for (var i = 0; i < aiSteps.length; i++) if (aiSteps[i].id === id) return aiSteps[i]; return null; }
     function aiRefresh() { if (aiPick !== "" && !aiStatus.running) { aiStatus.command = ["python3", paths.daemon + "/connect.py", "status", aiPick]; aiStatus.running = true; } }
-    function aiReset() { aiStage = "choose"; aiPick = ""; aiSteps = []; aiResult = null; aiProgress = ""; aiWaiting = ""; }
-    function aiChoose() { aiStage = "connect"; aiSteps = []; aiResult = null; aiRefresh(); }
+    function aiReset() { aiStage = "choose"; aiPick = app.setupVersion >= 1 && (app.provider === "claude" || app.provider === "ollama") ? app.provider : ""; aiConnected = false; aiSteps = []; aiResult = null; aiProgress = ""; aiWaiting = ""; }
+    function aiChoose() { aiStage = "connect"; aiSteps = []; aiResult = null; aiConnected = false; aiRefresh(); }
     function aiDo(step) {
         aiResult = null;
         if (step.terminal) {
@@ -47,6 +47,17 @@ PanelWindow {
     }
     // leaving the voice page or closing the card always closes the microphone
     onStepChanged: app.stopMicTest()
+    // One button moves on, bottom right on every page; buttons inside a page only do things (install, sign in, test, listen).
+    property bool aiConnected: false        // the picked AI is already the one in use and ready: no need to test it again to go on
+    readonly property bool aiCanGo: !aiBusy && (aiResult ? aiResult.ok : aiConnected)
+    readonly property bool canNext: step !== 1 || (aiStage === "choose" ? aiPick !== "" : aiStage === "connect" ? aiCanGo : !installing)
+    function goNext() {
+        if (!canNext) return;
+        if (step === 1 && aiStage === "choose") aiChoose();
+        else if (step === 1 && aiStage === "connect") { aiStage = "extras"; refresh(); }
+        else if (step === steps - 1) finish();
+        else { step += 1; if (step === 2) refresh(); }
+    }
     function finishLater() { app.wizardOpen = false; }      // setup is not marked done, so the card comes back next time
     property var checks: []
     property bool installing: false
@@ -118,7 +129,7 @@ PanelWindow {
 
     Process {
         id: aiStatus
-        stdout: StdioCollector { onStreamFinished: { try { var s = JSON.parse(text); if (s.choice === wz.aiPick) { wz.aiSteps = s.steps; wz.aiModel = s.model; } } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { var s = JSON.parse(text); if (s.choice === wz.aiPick) { wz.aiSteps = s.steps; wz.aiModel = s.model; wz.aiConnected = s.connected === true; } } catch (e) {} } }
     }
     Process {
         id: aiTester
@@ -283,11 +294,6 @@ PanelWindow {
                         MouseArea { anchors.fill: parent; enabled: parent.open; cursorShape: parent.open ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: wz.aiPick = modelData.k }
                     }
                 }
-                Row {
-                    spacing: 10
-                    Pill { text: "Next"; primary: true; enabled: wz.aiPick !== ""; onClicked: wz.aiChoose() }
-                    Pill { text: "Finish later"; onClicked: wz.finishLater() }
-                }
             }
 
             Column {    // 2c: connect, one button at a time
@@ -308,6 +314,15 @@ PanelWindow {
                                color: wz.aiNext && wz.aiNext.id === modelData.id ? wz.ink : wz.dim }
                     }
                 }
+                Text { visible: wz.aiConnected && !wz.aiResult; width: parent.width; wrapMode: Text.Wrap; color: "#6fcf8a"; font.pixelSize: 13
+                       text: "\u2713 " + (wz.aiPick === "claude" ? "Claude" : "This AI") + " is already connected. Press Next, or Test it to make sure." }
+                Pill {
+                    visible: !!wz.aiNext && !(wz.aiResult && wz.aiResult.ok)
+                    enabled: !wz.aiBusy
+                    primary: !wz.aiConnected
+                    text: wz.aiResult ? "Try again" : (wz.aiNext ? wz.aiNext.button : "")
+                    onClicked: wz.aiDo(wz.aiNext)
+                }
                 Text {
                     visible: wz.aiBusy
                     width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 13
@@ -318,18 +333,6 @@ PanelWindow {
                     width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: 14
                     text: wz.aiResult ? wz.aiResult.message : ""
                     color: wz.aiResult && wz.aiResult.ok ? "#6fcf8a" : wz.accent
-                }
-                Row {
-                    spacing: 10
-                    Pill {
-                        visible: !!wz.aiNext && !(wz.aiResult && wz.aiResult.ok)
-                        enabled: !wz.aiBusy
-                        primary: true
-                        text: wz.aiResult ? "Try again" : (wz.aiNext ? wz.aiNext.button : "")
-                        onClicked: wz.aiDo(wz.aiNext)
-                    }
-                    Pill { visible: !!wz.aiResult && wz.aiResult.ok; text: "Next"; primary: true; onClicked: { wz.aiStage = "extras"; wz.refresh(); } }
-                    Pill { visible: !(wz.aiResult && wz.aiResult.ok); text: "Finish later"; onClicked: wz.finishLater() }
                 }
             }
 
@@ -361,7 +364,13 @@ PanelWindow {
                     width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 12
                     text: "For 3D lessons, run this in a terminal:  " + wz.pacmanLine
                 }
-                Pill { text: "Done"; primary: true; enabled: !wz.installing; onClicked: { wz.step = 2; wz.refresh(); } }
+            }
+
+            Text {      // only while Next cannot be pressed: the small way out
+                visible: wz.aiStage !== "extras" && !wz.canNext
+                anchors.right: parent.right; anchors.bottom: parent.bottom
+                text: "Finish later"; color: wz.dim; font.pixelSize: 12
+                MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: wz.finishLater() }
             }
         }
 
@@ -412,11 +421,6 @@ PanelWindow {
                                            : wz.app.micHeard !== "" ? "I hear: " + wz.app.micHeard : "Listening... say Hello Goop")
                     : good ? "\u2713 I heard: \u201c" + wz.app.micHeard + "\u201d"
                     : wz.app.micNote
-            }
-            Text {
-                text: "Skip, I'll type instead"; color: wz.dim; font.pixelSize: 12
-                visible: !parent.ready
-                MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: wz.step = 3 }
             }
         }
 
@@ -507,11 +511,11 @@ PanelWindow {
                                                                   Behavior on width { NumberAnimation { duration: 120 } } } }
             }
             Pill {
-                visible: wz.step !== 1               // page 2 moves on only after a test that worked
                 anchors.right: parent.right
                 primary: true
+                enabled: wz.canNext
                 text: wz.step === wz.steps - 1 ? "Finish" : (wz.step === 0 ? "Let's set me up" : "Next")
-                onClicked: { if (wz.step === wz.steps - 1) wz.finish(); else { wz.step += 1; if (wz.step === 2) wz.refresh(); } }
+                onClicked: wz.goNext()
             }
         }
     }

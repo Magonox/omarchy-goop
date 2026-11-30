@@ -14,7 +14,11 @@ Page 2 is built; the other pages are drafts. Today's wizard is `shell/Wizard.qml
 Owner's choices: one "Ask a grown-up" page for password, account and key; models are Claude sign-in, an online service with a key,
 Ollama, LM Studio or another local server; safety fixes before the wizard.
 
-Throughout: large text, plain words, one main button per screen.
+Throughout: large text, plain words, and (owner, 2026-11-30) **one button that moves on, bottom right on every page**:
+"Let's set me up", then "Next", then "Finish". Back is bottom left, the dots in the middle. Buttons inside a page only do things
+(install, sign in, download, test, hear, microphone), with the result directly under them. On page 2 "Next" is greyed out until
+the person can go on; an AI that is already connected needs no new test; "Finish later" is a small link while Next is greyed.
+This replaces the "Next", "Done" and "Skip, I'll type instead" buttons drawn inside the pages below.
 
 ## 1. Meet Goop (agreed, built 2026-11-30)
 

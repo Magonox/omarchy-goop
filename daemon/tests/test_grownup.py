@@ -1,5 +1,5 @@
 """W3: page 2, "Choose the AI": which steps are done, what each button runs, and the model download."""
-import io, json, os, unittest
+import io, json, os, re, unittest
 from unittest import mock
 
 import connect as cli
@@ -37,6 +37,16 @@ class Steps(Base):
         self.assertEqual(self.done("claude", which=have(), check_claude=self.fail), [("install", False), ("signin", False), ("test", False)])
         self.assertEqual(self.done("claude", which=have("claude"), check_claude=signed_out)[:2], [("install", True), ("signin", False)])
         self.assertEqual(self.done("claude", which=have("claude"), check_claude=lambda: readiness.OK), [("install", True), ("signin", True), ("test", False)])
+
+    def test_already_connected(self):
+        ready = lambda: readiness.OK
+        self.assertTrue(connect.status("claude", which=have("claude"), check_claude=ready)["connected"])
+        self.assertFalse(connect.status("claude", which=have("claude"), check_claude=lambda: readiness.SIGNED_OUT)["connected"])
+        # ready, but not the AI in use
+        self.assertFalse(connect.status("ollama", which=have("ollama"), urlopen=listing(connect.LOCAL_MODEL))["connected"])
+        with mock.patch.object(config, "load", return_value={**config.DEFAULTS, "provider": "ollama"}):
+            self.assertTrue(connect.status("ollama", which=have("ollama"), urlopen=listing())["connected"])
+            self.assertFalse(connect.status("ollama", which=have("ollama"), urlopen=down)["connected"])
 
     def test_local(self):
         self.assertEqual([d for _, d in self.done("ollama", which=have(), urlopen=self.fail)], [False] * 4)
@@ -112,13 +122,23 @@ class Card(unittest.TestCase):
             self.assertIn(words, page)
         self.assertIn("Let\'s set me up", self.qml)
 
-    def test_setup_can_be_skipped_from_any_page_but_page_two_has_no_next(self):
+    def test_setup_can_be_skipped_from_any_page(self):
         header = self.qml.split("// header:", 1)[1].split("// ---------- 1:", 1)[0]
         self.assertIn('text: "Skip setup"', header)
         self.assertNotIn("visible: wz.step", header)
         self.assertEqual(self.qml.count('text: "Skip setup"'), 1)
-        self.assertEqual(self.qml.count("visible: wz.step !== 1"), 1)        # no "Next" on page 2
         self.assertNotIn("setup_version", self.qml.split("function finishLater()", 1)[1].split("\n", 1)[0])
+
+    def test_one_button_moves_on_and_it_is_always_in_the_same_place(self):
+        footer = self.qml.split("// footer: dots", 1)[1]
+        self.assertEqual(footer.count("onClicked: wz.goNext()"), 1)
+        self.assertNotIn("visible: wz.step !== 1", footer)
+        pages = self.qml.split("// ---------- 1:", 1)[1].split("// footer: dots", 1)[0]
+        for moving_on in ('text: "Next"', 'text: "Done"', 'text: "Finish"', "Skip, I'll type instead", "wz.step +=", "goNext"):
+            self.assertNotIn(moving_on, pages)
+        self.assertIsNone(re.search(r"wz\.step\s*=(?!=)", pages))                  # no page changes the page itself
+        self.assertIn('aiStage === "connect" ? aiCanGo', self.qml)             # no going on past a test that failed
+        self.assertIn("aiResult ? aiResult.ok : aiConnected", self.qml)
 
     def test_the_card_gets_out_of_the_way_of_the_password_window(self):
         for part in ('implicitHeight: aiWaiting !== "" ? 96 : 566', 'anchors.bottom: aiWaiting !== ""', "Back to setup", "Goop never sees it"):

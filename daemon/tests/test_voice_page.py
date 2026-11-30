@@ -42,7 +42,7 @@ class Voice(unittest.TestCase):
     def test_the_page(self):
         page = read("shell", "Wizard.qml").split("// ---------- 3: voice", 1)[1].split("// ---------- 4:", 1)[0]
         for words in ("Give Goop a voice", "Your voice stays on your computer", "Get the voice", "Hear Goop", "Try your microphone",
-                      "I heard:", "Skip, I'll type instead"):
+                      "I heard:"):
             self.assertIn(words, page)
         self.assertNotIn("Switch {", page)
 

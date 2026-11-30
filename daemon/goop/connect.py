@@ -172,7 +172,10 @@ def status(choice, which=shutil.which, check_claude=readiness.check_claude, urlo
                  _step("download", "Download the model (about 2 GB)", found is not None and LOCAL_MODEL in found, "Download"), test]
     else:
         return fail("That is not one of the choices.", steps=[])
-    return {"ok": True, "message": "", "choice": choice, "model": LOCAL_MODEL if choice == "ollama" else "", "steps": steps}
+    # already the AI in use, and its steps (all but the test) done: the card lets the person go on without a new test
+    connected = config.load().get("provider", "claude") == choice and all(s["done"] for s in steps[:2])
+    return {"ok": True, "message": "", "choice": choice, "model": LOCAL_MODEL if choice == "ollama" else "", "steps": steps,
+            "connected": connected}
 
 
 def download(say, urlopen=urllib.request.urlopen, free=None):
