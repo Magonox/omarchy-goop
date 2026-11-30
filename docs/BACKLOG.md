@@ -45,6 +45,7 @@ Claude consumer accounts require age 18+ and cannot be shared; the grown-up page
 | W3 | New wizard pages | doing | Meet Goop (it is an AI and can be wrong), Ask a grown-up, Voice, How careful, Try it (real answer, practice card, sample lesson). Large text, plain words. Password installs through `omarchy-pkg-add` in the floating terminal. Includes animation level advice. All five pages are built. Page drafts: [`design/onboarding-wizard.md`](design/onboarding-wizard.md). |
 | W4 | Click install route and proof | todo | Picture guide through the Omarchy menu; clean-machine run; supervised try by a child (T4, Q2). |
 | W5 | 3D lessons with models other than Claude | idea | Later. |
+| W6 | More providers: ChatGPT (OpenAI) and Grok (xAI), owner request 2026-11-30 | todo | Both are already named in `presets.py` as "coming soon" and the connection code takes a key. To do: a screen to paste the key and choose a model; try each for real with tools, approval cards and pictures (needs a key for each); read their cost and age terms and show them; experimental until tried. A key is billed by use and is separate from a ChatGPT or Grok chat subscription (check before wording it). 3D lessons stay Claude only (W5). Then Gemini, OpenRouter and LM Studio the same way. Related: A1, A2. |
 
 ## First-run experience (owner request 2026-10-30: "think as the user would")
 
