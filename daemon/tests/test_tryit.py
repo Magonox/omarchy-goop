@@ -69,6 +69,7 @@ class Page(unittest.TestCase):
         for acting in ("execDetached", "Process", ".running = true", "answer.py"):
             self.assertNotIn(acting, practice)
         self.assertIn("enabled: wz.practiceArmed", practice)
+        self.assertIn('visible: wz.practice !== "shown"', self.five)          # or the page runs into Back and Finish
 
     def test_one_heading_and_two_sizes(self):
         for heading in ('"Hi! I\'m Goop."', '"Give Goop a voice"', '"You\'re in charge"', '"Let\'s try Goop!"', '"Optional extras"'):

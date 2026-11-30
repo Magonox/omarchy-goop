@@ -1221,6 +1221,10 @@ PanelWindow {
         }
         function dragTo(x: real, y: real): void { if (win.dragging) { win.bx = x; win.by = y; } }
         function dragEnd(): void { if (win.dragging) { win.dragging = false; win.settling = true; probe.running = true; } }
+        function wizardSample(): void {                                              // page 5 at its tallest, without asking anything (testing)
+            wizardWin.step = 4; wizardWin.practice = "shown";
+            wizardWin.answered = { ok: true, message: "I can look at the window you are using and explain what is in it, in plain words. With your OK I can also type a command in a terminal or move files for you, and you can talk to me or type." };
+        }
         function wizardStep(n: int): void { wizardWin.step = n; if (n === 2) wizardWin.refresh(); }     // jump to a step (for testing)
         function wizard(open: bool): void { win.wizardOpen = open; }
         function grownup(stage: string, pick: string): void {                         // show a part of page 2 without clicking (testing)

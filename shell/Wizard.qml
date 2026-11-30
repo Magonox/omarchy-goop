@@ -511,7 +511,7 @@ PanelWindow {
             }
             Text {
                 visible: !!wz.answered
-                width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; maximumLineCount: 4; elide: Text.ElideRight; font.pixelSize: wz.body
+                width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; maximumLineCount: 3; elide: Text.ElideRight; font.pixelSize: wz.body
                 text: wz.answered ? wz.answered.message : ""
                 color: wz.answered && wz.answered.ok ? "#6fcf8a" : wz.accent
             }
@@ -548,7 +548,8 @@ PanelWindow {
             }
 
             Item { width: 1; height: 2 }
-            Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: wz.small; lineHeight: 1.2
+            Text { visible: wz.practice !== "shown"      // no room while the practice card is up
+                   width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: wz.small; lineHeight: 1.2
                    text: "Where to find Goop: click the ghost at the top of the screen, then Bring my goop here. Drag a goop onto another window to make a copy." }
         }
 
