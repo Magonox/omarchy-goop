@@ -92,5 +92,5 @@ class Bubble(unittest.TestCase):
         self.assertIn("fade.stop()", fail)
         self.assertNotIn("fade.restart", fail)
         self.assertNotIn('"oops', qml)
-        for part in ('text: "Fix it"', "win.openSetup()", "errorRow.visible ? errorRow", "e.fix"):
+        for part in ('text: "Fix it"', "win.openSetup(1)", "errorRow.visible ? errorRow", "e.fix"):
             self.assertIn(part, qml)

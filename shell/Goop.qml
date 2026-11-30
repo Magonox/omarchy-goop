@@ -347,10 +347,11 @@ PanelWindow {
         chipRects = c;
     }
     function chipSlot(i) { var k = Object.keys(chipRects); return i < k.length ? chipRects[k[i]] : null; }
-    // "Fix it" under an error, and "Set up voice" in the bar: the setup card, on the page that checks, tests and installs
-    function openSetup() {
+    // the setup card on a given page: 1 "Ask a grown-up" (Fix it under an error), 2 the checks and installs (Set up voice in the bar)
+    function openSetup(page) {
         wizardOpen = true;                         // showing the card resets it to page 1, so the page is chosen after
-        wizardWin.step = 1;
+        wizardWin.aiReset();
+        wizardWin.step = page;
         wizardWin.refresh();
     }
     signal stopQuestion(string addr)
@@ -976,7 +977,7 @@ PanelWindow {
                     width: fixLabel.implicitWidth + 28; height: 28; radius: 14
                     color: fixMa.containsMouse ? Qt.lighter(win.colorOf(modelData), 1.15) : win.colorOf(modelData)
                     Text { id: fixLabel; anchors.centerIn: parent; text: "Fix it"; color: "white"; font.pixelSize: 13; font.bold: true }
-                    MouseArea { id: fixMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { gp.closeError(); win.openSetup(); } }
+                    MouseArea { id: fixMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { gp.closeError(); win.openSetup(1); } }
                 }
                 Rectangle {
                     width: okLabel.implicitWidth + 28; height: 28; radius: 14
@@ -1176,7 +1177,7 @@ PanelWindow {
         // The 3D version runs as its own program: a failure inside Qt Quick 3D must never be able to take down the shell (it once did).
         function explain3d(name: string): void { Quickshell.execDetached([root.here + "/../bin/goop-explain", name]); }
         function reply(addr: string, text: string): void { win.injectReply(addr, text); }
-        function setup(): void { win.openSetup(); }                                   // the setup card on its check page (bar popup, `goopctl setup`)
+        function setup(): void { win.openSetup(2); }                                  // the setup card on its check page (bar popup, `goopctl setup`)
         function stop(addr: string): void { win.stopQuestion(addr); }                 // what the Stop button does
         function failure(addr: string, text: string, fix: bool): void { win.injectError(addr, text, fix); }     // show an error bubble (testing)
         function answer(addr: string, yes: bool): void { win.offerAnswered(addr, yes); }
@@ -1197,8 +1198,12 @@ PanelWindow {
         }
         function dragTo(x: real, y: real): void { if (win.dragging) { win.bx = x; win.by = y; } }
         function dragEnd(): void { if (win.dragging) { win.dragging = false; win.settling = true; probe.running = true; } }
-        function wizardStep(n: int): void { wizardWin.step = n; if (n === 1) wizardWin.refresh(); }     // jump to a step (for testing)
+        function wizardStep(n: int): void { wizardWin.step = n; if (n === 2) wizardWin.refresh(); }     // jump to a step (for testing)
         function wizard(open: bool): void { win.wizardOpen = open; }
+        function grownup(stage: string, pick: string): void {                         // show a part of page 2 without clicking (testing)
+            win.openSetup(1); wizardWin.aiPick = pick; wizardWin.aiStage = stage === "waiting" ? "connect" : stage; wizardWin.aiRefresh();
+            if (stage === "waiting") wizardWin.aiWaiting = "install";
+        }
         function bring(): void { win.bring(); }                                       // "Bring my goop here" (bar popup, `goopctl bring`)
         function perch(addr: string): void {                                          // put a goop on a window (testing, and `goopctl perch`)
             if (win.perched.indexOf(addr) >= 0) return;

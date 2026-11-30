@@ -22,6 +22,6 @@ PRESETS = {
     "grok": preset("Grok", "online", "https://api.x.ai/v1", "https://console.x.ai"),
     "openrouter": preset("OpenRouter", "online", "https://openrouter.ai/api/v1", "https://openrouter.ai/keys"),
     "ollama": preset("Ollama", "local", "http://localhost:11434/v1", cost=LOCAL, age="", status="experimental"),
-    "lmstudio": preset("LM Studio", "local", "http://localhost:1234/v1", cost=LOCAL, age="", status="experimental"),
+    "lmstudio": preset("LM Studio", "local", "http://localhost:1234/v1", cost=LOCAL, age=""),
     "custom": preset("Another address", "custom", cost="Whatever that service asks."),
 }

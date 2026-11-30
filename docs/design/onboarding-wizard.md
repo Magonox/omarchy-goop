@@ -1,12 +1,12 @@
 # Onboarding wizard: page drafts (2026-11-29)
 
 Goal: someone who is 11 and does not program gets Goop working by clicking. Backlog: K1-K4 (safety, first), W1-W4.
-These are drafts, not built. Today's wizard is `shell/Wizard.qml`.
+Page 2 is built; the other pages are drafts. Today's wizard is `shell/Wizard.qml`.
 
 | Page | Status |
 |---|---|
 | 1. Meet Goop | agreed |
-| 2. Ask a grown-up | parked by the owner; suggestions provisional |
+| 2. Ask a grown-up | agreed and built; not yet checked on screen |
 | 3. Voice | draft, not signed off |
 | 4. How careful | draft, not signed off |
 | 5. Try it | draft, not signed off |
@@ -31,41 +31,47 @@ Throughout: large text, plain words, one main button per screen.
 - The "your voice stays on your computer" line moves to page 3.
 - Open: read the page aloud? Only possible once the voice is installed.
 
-## 2. Ask a grown-up (parked)
+## 2. Ask a grown-up (agreed and built 2026-11-30)
 
 **2a. Hand over**
 > **Time to get a grown-up!** 🙋
 > They'll choose Goop's brain and type any passwords.
 >
-> **[ I'm the grown-up ]**
+> **[ I'm the grown-up ]**  ·  *Finish later*
 
-**2b. Choose Goop's brain**
+**2b. Choose**
 > **Which AI should Goop use?**
 >
-> ○ **Claude:** sign in with your account. Paid. Can build 3D lessons.
-> ○ **Another online service** (OpenAI, Gemini, Grok, OpenRouter): paste a key. May cost money.
-> ○ **On this computer** (Ollama, LM Studio): no account, nothing leaves the computer. Big download, may be slow.
+> ○ **Claude:** Sign in with your account. Paid. Can build 3D lessons. For adults (18+). Accounts can't be shared.
+> ○ **On this computer** · *Experimental:* Free, and nothing leaves the computer. Big download (about 2 GB).
+> Slow, can get things wrong, no 3D lessons.
+> ○ **Another online service or LM Studio** · *Coming soon* (greyed out)
 >
-> *Online services have their own age rules. Claude accounts are for adults (18+) and can't be shared.*
->
-> **[ Next ]**
+> **[ Next ]**  ·  *Finish later*
 
-**2c. Connect and install**
-> The button depends on the choice: **Sign in**, **Paste key** or **Download**.
-> ☑ Add 3D lessons (asks for the computer password)
->
-> **[ Test it ]** → ✅ "It works!" or a plain reason and **Try again**
->
-> **[ Done, give it back ]**
+**2c. Connect**, one button at a time, each step ticked when done
 
-Provisional suggestions, not agreed:
-1. Mark no choice "Recommended" until each route is tested with a real model.
-2. No carrying on after a failed test: "Try again" or "Finish later".
-3. "Add 3D lessons" ticked for Claude, hidden for the others (they cannot build lessons yet).
+| Claude | On this computer |
+|---|---|
+| 1. Install (password) | 1. Install Ollama (password) |
+| 2. Sign in | 2. Start it (password) |
+| 3. Test it | 3. Download the model (about 2 GB) |
+| | 4. Test it |
 
-Open problem: a child using an adult's Claude account is against Claude's terms; the note states the rule but does not solve it.
-A local model avoids the account but is likely weak on a laptop without a strong graphics card (not measured). Age rules of the
-other online services have not been checked.
+> ✅ "It works!" → **[ Done, give it back ]**
+> ❌ A plain reason → **[ Try again ]** or *Finish later*
+
+Agreed with the owner:
+1. No choice is marked "Recommended".
+2. After a failed test there is only "Try again" or "Finish later".
+3. LM Studio and online services show as "coming soon" until tried for real.
+4. The page states Claude's 18+ rule and leaves the choice to the grown-up. It cannot enforce it: a child using an adult's account is
+   still against Claude's terms, and the only other working choice is experimental.
+
+How it is built: steps and commands in `daemon/goop/connect.py`, screen in `shell/Wizard.qml`. A password or sign-in happens in a
+terminal window; meanwhile the card is a strip at the bottom. "Finish later" does not mark setup as done. The local model is
+`qwen3.5:2b-q4_K_M`, the only one tried (unreliable; see CHANGELOG). The 3D packages stay on the check page, which is now page 3,
+so the pages below are numbered one lower here than on screen from page 3 on.
 
 ## 3. Voice (draft)
 

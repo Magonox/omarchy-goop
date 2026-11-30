@@ -162,7 +162,7 @@ class Looking(Base):
         self.assertFalse(found["lmstudio"]["running"])
         self.assertTrue(found["claude"]["active"])
         self.assertEqual([n for n, c in found.items() if c["status"] == "ready"], ["claude"])
-        self.assertEqual(sorted(n for n, c in found.items() if c["status"] == "experimental" and c["kind"] == "local"), ["lmstudio", "ollama"])
+        self.assertEqual([n for n, c in found.items() if c["status"] == "experimental" and c["kind"] == "local"], ["ollama"])
         self.assertIn("18+", found["claude"]["age"])
 
     def test_the_key_arrives_on_stdin_and_never_comes_back(self):

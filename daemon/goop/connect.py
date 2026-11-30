@@ -3,7 +3,7 @@
 Nothing changes unless the new choice really answers: the key is held in a temporary file for the test, and only a success
 writes the key file (0600) and the config. A key is read from stdin by daemon/connect.py, never taken from the command line,
 and is never printed or logged."""
-import json, os, re, urllib.error, urllib.parse, urllib.request
+import json, os, re, shutil, subprocess, urllib.error, urllib.parse, urllib.request
 
 from . import config, private, readiness, settings
 from .agent.openai_compat import THIS_COMPUTER, OpenAICompatProvider
@@ -117,6 +117,94 @@ def prepare_ollama(url, model, urlopen=urllib.request.urlopen):
         if json.load(r).get("status") != "success":
             raise ValueError("not created")
     return name
+
+
+# ---- the "Ask a grown-up" page: one step at a time, each with one button ----
+LOCAL_MODEL = "qwen3.5:2b-q4_K_M"          # the only local model tried with Goop so far
+NEEDED_SPACE = 5 * 10**9
+LAUNCHER = "omarchy-launch-floating-terminal-with-presentation"
+
+
+def ollama_package(which=shutil.which):
+    """The same choice Omarchy's own menu makes."""
+    return "ollama-cuda" if which("nvidia-smi") else "ollama-rocm" if which("rocminfo") else "ollama"
+
+
+def command_for(choice, step, which=shutil.which):
+    """The terminal command behind a button, or None. Fixed text only: nothing a person typed goes into it. The password is
+    typed into the terminal; Goop never sees it."""
+    return {("claude", "install"): "omarchy-pkg-add claude-code",
+            ("claude", "signin"): "claude auth login --claudeai",
+            ("ollama", "install"): "omarchy-pkg-add " + ollama_package(which),
+            ("ollama", "start"): "sudo systemctl enable --now ollama"}.get((choice, step))
+
+
+def open_terminal(choice, step, which=shutil.which, popen=subprocess.Popen):
+    command = command_for(choice, step, which)
+    if not command:
+        return fail("There is no such step.")
+    if not which(LAUNCHER):
+        return fail("Goop could not open the window for this. Ask a grown-up to run: " + command)
+    popen([LAUNCHER, command], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return {"ok": True, "message": ""}
+
+
+def _step(sid, label, done, button, password=False, terminal=False):
+    return {"id": sid, "label": label, "done": bool(done), "button": button, "password": password, "terminal": terminal}
+
+
+def status(choice, which=shutil.which, check_claude=readiness.check_claude, urlopen=urllib.request.urlopen):
+    """The steps for a choice and which are already done. "Test it" is always last and is never assumed."""
+    test = _step("test", "Test it", False, "Test it")
+    if choice == "claude":
+        installed = bool(which("claude"))
+        steps = [_step("install", "Install Claude", installed, "Install", password=True, terminal=True),
+                 _step("signin", "Sign in", installed and check_claude()["ok"], "Sign in", terminal=True), test]
+    elif choice == "ollama":
+        installed, found = bool(which("ollama")), None
+        if installed:
+            try:
+                found = models(address_of("ollama"), urlopen=urlopen, timeout=2)
+            except (OSError, ValueError, AttributeError):
+                found = None
+        steps = [_step("install", "Install Ollama", installed, "Install", password=True, terminal=True),
+                 _step("start", "Start it", found is not None, "Start", password=True, terminal=True),
+                 _step("download", "Download the model (about 2 GB)", found is not None and LOCAL_MODEL in found, "Download"), test]
+    else:
+        return fail("That is not one of the choices.", steps=[])
+    return {"ok": True, "message": "", "choice": choice, "model": LOCAL_MODEL if choice == "ollama" else "", "steps": steps}
+
+
+def download(say, urlopen=urllib.request.urlopen, free=None):
+    """Fetch the local model through Ollama, calling say() with {"type": "progress", "message"} and one {"type": "done", ...}."""
+    def done(ok, message):
+        say({"type": "done", "ok": ok, "message": message})
+    if free is None:
+        free = shutil.disk_usage("/var/lib" if os.path.isdir("/var/lib") else "/").free
+    if free < NEEDED_SPACE:
+        return done(False, "There is not enough free space for the download. Ask a grown-up to make room.")
+    url = address_of("ollama").removesuffix("/v1") + "/api/pull"
+    req = urllib.request.Request(url, data=json.dumps({"model": LOCAL_MODEL, "stream": True}).encode(),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    say({"type": "progress", "message": "Starting the download..."})
+    last = None
+    try:
+        with urlopen(req, timeout=120) as r:
+            for line in r:
+                d = json.loads(line)
+                if d.get("error"):
+                    break
+                if d.get("status") == "success":
+                    return done(True, "Downloaded.")
+                total, got = d.get("total"), d.get("completed")
+                if total and got is not None and total > 10**8:      # the small files that go with the model would make it jump about
+                    percent = int(got * 100 / total)
+                    if percent != last:
+                        last = percent
+                        say({"type": "progress", "message": f"Downloading: {percent}% of {total / 1e9:.1f} GB"})
+    except (OSError, ValueError, AttributeError):
+        pass
+    done(False, "The download did not finish. Check the internet, then press Try again.")
 
 
 def use_claude(test=readiness.test_claude):

@@ -105,7 +105,7 @@ class Lessons(unittest.TestCase):
 
 class Choosing(unittest.TestCase):
     def test_online_services_are_coming_soon(self):
-        for name in ("openai", "gemini", "grok", "openrouter", "custom"):
+        for name in ("openai", "gemini", "grok", "openrouter", "custom", "lmstudio"):
             for out in (connect.use(name, key="sk-x", test=self.fail, urlopen=self.fail), connect.list_models(name, urlopen=self.fail)):
                 self.assertIn("Coming soon", out["message"], name)
 

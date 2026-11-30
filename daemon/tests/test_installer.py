@@ -85,4 +85,4 @@ class Run(unittest.TestCase):
         self.assertNotIn("xdg-terminal-exec", panel)
         self.assertIn('"/bin/goopctl", "setup"', panel)
         with open(os.path.join(installer.ROOT, "shell", "Goop.qml")) as f:
-            self.assertIn("function setup(): void { win.openSetup(); }", f.read())
+            self.assertIn("function setup(): void { win.openSetup(2); }", f.read())
