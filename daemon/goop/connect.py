@@ -119,7 +119,7 @@ def prepare_ollama(url, model, urlopen=urllib.request.urlopen):
     return name
 
 
-# ---- the "Ask a grown-up" page: one step at a time, each with one button ----
+# ---- the "Choose the AI" page: one step at a time, each with one button ----
 LOCAL_MODEL = "qwen3.5:2b-q4_K_M"          # the only local model tried with Goop so far
 NEEDED_SPACE = 5 * 10**9
 LAUNCHER = "omarchy-launch-floating-terminal-with-presentation"
@@ -144,7 +144,7 @@ def open_terminal(choice, step, which=shutil.which, popen=subprocess.Popen):
     if not command:
         return fail("There is no such step.")
     if not which(LAUNCHER):
-        return fail("Goop could not open the window for this. Ask a grown-up to run: " + command)
+        return fail("Goop could not open the window for this. Open a terminal and run: " + command)
     popen([LAUNCHER, command], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     return {"ok": True, "message": ""}
 
@@ -182,7 +182,7 @@ def download(say, urlopen=urllib.request.urlopen, free=None):
     if free is None:
         free = shutil.disk_usage("/var/lib" if os.path.isdir("/var/lib") else "/").free
     if free < NEEDED_SPACE:
-        return done(False, "There is not enough free space for the download. Ask a grown-up to make room.")
+        return done(False, "There is not enough free space for the download. Make room, then try again.")
     url = address_of("ollama").removesuffix("/v1") + "/api/pull"
     req = urllib.request.Request(url, data=json.dumps({"model": LOCAL_MODEL, "stream": True}).encode(),
                                  headers={"Content-Type": "application/json"}, method="POST")
@@ -208,7 +208,7 @@ def download(say, urlopen=urllib.request.urlopen, free=None):
 
 
 def use_claude(test=readiness.test_claude):
-    result = test(config.DEFAULTS["model"])
+    result = readiness.for_setup(test(config.DEFAULTS["model"]))
     if result["ok"]:
         settings.set_value("provider", "claude")
     return result
@@ -237,7 +237,7 @@ def use(name, key=None, model=None, address=None, vision=None, test=readiness.te
     if key is None and had_key and old.get("base_url") and url != old["base_url"].rstrip("/"):
         return fail("The address changed, so paste the key again.")
     if p["kind"] == "online" and not (key or stored):
-        return fail("This service needs a key. Ask a grown-up to paste it.")
+        return fail("This service needs a key. Paste it first.")
     model = (model or old.get("model") or "").strip()
     if not model:
         found = list_models(name, key, url, urlopen=urlopen)
@@ -268,7 +268,7 @@ def use(name, key=None, model=None, address=None, vision=None, test=readiness.te
     elif stored and not had_key:
         new["api_key_file"] = key_path(name)
     try:
-        result = test(OpenAICompatProvider(name, new))
+        result = readiness.for_setup(test(OpenAICompatProvider(name, new)))
         if not result["ok"]:
             return result
         if trial:

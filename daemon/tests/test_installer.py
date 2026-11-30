@@ -49,7 +49,7 @@ class Run(unittest.TestCase):
         for output, words in (
                 ("WARNING: Retrying after NewConnectionError\nERROR: Could not find a version that satisfies piper-tts\n", "Check the internet"),
                 ("OSError: [Errno 28] No space left on device\n", "free space"),
-                ("mkdir: Permission denied\n", "did not let me save"),
+                ("mkdir: Permission denied\n", "did not let Goop save"),
                 ("ERROR: No matching distribution found for piper-tts\n", "cannot run the voice"),
                 ("Segmentation fault\n", "It did not finish")):
             end = self.run_with(output, code=1)[-1]
@@ -75,7 +75,7 @@ class Run(unittest.TestCase):
     def test_the_card_uses_it(self):
         with open(WIZARD) as f:
             qml = f.read()
-        for part in ('"/install.py"', 'text: "Try again"', 'wz.installResult.ok ? "#6fcf8a" : wz.accent'):
+        for part in ('"/install.py"', '"Try again"', 'wz.installResult.ok ? "#6fcf8a" : wz.accent'):
             self.assertIn(part, qml)
         self.assertNotIn("terminal docs", qml)
 

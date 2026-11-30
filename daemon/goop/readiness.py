@@ -24,6 +24,26 @@ HALF_SET_UP = result("not_configured", "The AI chosen for Goop is not fully set 
 UNCHECKED = result("unknown", "Goop could not check whether Claude is signed in. Press Test it to try it.")
 
 
+# The messages above are for everyday use, where a child may be the one reading. On the setup screens the parent reads them.
+SETUP_WORDS = {
+    "Claude is not installed yet. Ask a grown-up to install Claude Code.": "Claude is not installed yet. Install it first.",
+    "Claude is installed, but nobody is signed in. Ask a grown-up to sign in.": "Claude is installed, but not signed in. Sign in first.",
+    "The AI service needs a key, and Goop does not have it. Ask a grown-up to add it.": "The AI service needs a key. Add it first.",
+    "The AI chosen for Goop is not fully set up. Ask a grown-up to finish setting it up.": "The AI chosen for Goop is not fully set up.",
+    "The AI service did not accept the key. Ask a grown-up to check it.": "The AI service did not accept the key. Check it and try again.",
+    "The AI program on this computer is not running. Ask a grown-up to start it.": "The AI program on this computer is not running. Start it first.",
+    "The AI says you are not signed in, or the key is wrong. Ask a grown-up to check.": "The AI says you are not signed in, or the key is wrong. Check it and try again.",
+    "The AI says it has been used too much for now, or needs paying. Ask a grown-up, or try later.": "The AI says it has been used too much for now, or needs paying. Check your account, or try later.",
+    "The AI does not know the chosen model. Ask a grown-up to check the settings.": "The AI does not know the chosen model. Check the model in the settings.",
+    "The AI did not answer properly. Try again, or ask a grown-up.": "The AI did not answer properly. Try again.",
+}
+
+
+def for_setup(found):
+    """The same result, worded for the person setting Goop up."""
+    return {**found, "message": SETUP_WORDS.get(found["message"], found["message"])}
+
+
 # ---- the quick check ----
 
 def check_claude(which=shutil.which, run=subprocess.run):

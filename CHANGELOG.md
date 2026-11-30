@@ -6,6 +6,7 @@ Work is planned in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 ## [Unreleased]
 
 ### Added
+- W3 (part): **new voice page** ("Give Goop a voice"): get the voice, hear Goop, and try your microphone, which shows what it heard without sending it anywhere. Setup screens now give the parent plain instructions; "ask a grown-up" stays for everyday use.
 - W3 (part): **setup written for the parent.** No "Time to get a grown-up!" screen; page 2 is "Choose the AI"; "Skip setup" is on every page. Earlier entries below describe the first version.
 - W3 (part): **five setup pages; "Check your setup" is gone.** Page 2 now ends with optional extras (page reader, 3D packages, anything needed that is missing) and says what is sent where; the voice page installs the voice itself.
 - W3 (part): **new setup page 1.** "Hi! I'm Goop." in large, plain words, saying it is an AI and can be wrong, with one button, "Let's set me up". "Skip setup" is no longer on it; it is on page 2's choosing screen.

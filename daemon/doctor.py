@@ -13,7 +13,7 @@ try:
     ready = readiness.check(active, None if active == "claude" else registry.get(active))
 except ValueError as e:
     ready = readiness.result("not_configured", str(e))
-problem = None if ready["ok"] else ready["message"]
+problem = None if ready["ok"] else readiness.for_setup(ready)["message"]      # the parent reads the checklist
 for p in provs:
     if p["active"]:
         p["ready"], p["problem"] = ready["ok"], problem or ""

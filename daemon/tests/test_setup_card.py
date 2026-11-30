@@ -30,7 +30,7 @@ class WizardSource(unittest.TestCase):
 
     def test_every_setting_it_writes_is_a_real_setting(self):
         keys = set(re.findall(r'wz\.set\("([\w.]+)"', source("Wizard.qml"))) | set(re.findall(r'\bset\("([\w.]+)"', source("Wizard.qml")))
-        self.assertTrue({"setup_version", "access", "explainers", "tts.muted", "stt.enabled"} <= keys, keys)
+        self.assertTrue({"setup_version", "access", "explainers", "young_user"} <= keys, keys)      # voice switches are in the bar popup
         for key in keys:
             top = key.split(".")[0]
             self.assertIn(top, config.DEFAULTS, key)

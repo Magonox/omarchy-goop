@@ -124,7 +124,7 @@ PanelWindow {
     onWantWizardChanged: if (wantWizard && !wizardShown) { wizardShown = true; wizardOpen = true; }
     function reloadVoice() {          // after setup installed the voice: start the voice and microphone processes again so they find it
         ttsReady = false; tts.running = false; voiceRestart.start();
-        sttWanted = false; sttReady = false; sttWantListen = false; sttState = "idle"; sttNote = "";    // "off" must not outlive an install
+        sttWanted = false; sttReady = false; sttWantListen = false; sttState = "idle"; sttNote = ""; micTesting = false;    // "off" must not outlive an install
     }
     Timer { id: voiceRestart; interval: 500; onTriggered: tts.running = true }
     property string provider: "claude"
@@ -186,6 +186,22 @@ PanelWindow {
     property string chooseAddr: ""          // goop whose Talk / Type buttons are showing
     property real sttLevel: 0
     property string sttNote: ""             // what to tell the person after listening came to nothing
+    // "Try your microphone" on the setup card: what is heard is only shown there, never sent to the AI
+    property bool micTesting: false
+    property string micHeard: ""
+    property string micNote: ""
+    function testMic() {
+        askAddr = ""; chooseAddr = ""; micHeard = ""; micNote = "";
+        if (sttState === "off") sttState = "idle";            // try again after an earlier failure
+        micTesting = true;
+        startListening();
+    }
+    function stopMicTest() {
+        if (!micTesting) return;
+        micTesting = false;
+        cancelListening();
+        sttIdle.restart();
+    }
     property int sttAutoSend: 1500          // ms the heard text stays on screen before it is sent (0 = wait for Enter)
     signal sttPartial(string text)
     signal sttFinal(string text)
@@ -197,6 +213,7 @@ PanelWindow {
     function sttFailed(why) {
         console.log("GOOP stt unavailable:", why);
         sttState = "off"; sttReady = false; sttWantListen = false; sttLevel = 0;
+        if (micTesting) { micTesting = false; micNote = "The microphone did not work."; }
         sttWanted = false;
         if (chooseAddr !== "") { var a = chooseAddr; chooseAddr = ""; askAddr = a; }      // no microphone: go straight to typing
     }
@@ -222,13 +239,19 @@ PanelWindow {
         else if (e.type === "unavailable" || e.type === "disabled") sttFailed(e.why || e.type);
         else if (e.type === "listening") { sttState = "listening"; sttNote = ""; }
         else if (e.type === "level") sttLevel = e.v;
-        else if (e.type === "partial") sttPartial(e.text);
+        else if (e.type === "partial") { if (micTesting) micHeard = e.text; else sttPartial(e.text); }
+        else if (e.type === "final" && micTesting) {
+            micTesting = false;
+            micHeard = String(e.text || "").trim();
+            if (micHeard === "") micNote = "I did not hear anything. Try again.";
+            sttIdle.restart();
+        }
         else if (e.type === "final") {
             if (String(e.text || "").trim() === "") sttNote = "I did not hear anything. Try the mic again, or type.";
             sttFinal(e.text);
         }
         else if (e.type === "idle") { sttState = "idle"; sttLevel = 0; }
-        else if (e.type === "error") { sttState = "idle"; sttLevel = 0; sttNote = "The microphone did not work. Type your question."; console.log("GOOP stt error:", e.why); }
+        else if (e.type === "error") { if (micTesting) { micTesting = false; micNote = "The microphone did not work."; } sttState = "idle"; sttLevel = 0; sttNote = "The microphone did not work. Type your question."; console.log("GOOP stt error:", e.why); }
     }
     property var approvals: []              // actions waiting for the user's Approve/Deny (from the daemon)
     property var answered: ({})             // ids already answered, so a stale poll cannot bring a card back
@@ -291,7 +314,7 @@ PanelWindow {
         else openAsk(addr, false);
     }
     function openAsk(addr, voice) {
-        chooseAddr = ""; stopSpeech(); sttNote = ""; askAddr = addr;
+        stopMicTest(); chooseAddr = ""; stopSpeech(); sttNote = ""; askAddr = addr;
         if (voice) startListening();
     }
     function speak(addr, text) {

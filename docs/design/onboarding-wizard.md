@@ -7,7 +7,7 @@ Page 2 is built; the other pages are drafts. Today's wizard is `shell/Wizard.qml
 |---|---|
 | 1. Meet Goop | agreed and built |
 | 2. Choose the AI | agreed and built; clicked through by the owner |
-| 3. Voice | draft, not signed off |
+| 3. Voice | agreed and built |
 | 4. How careful | draft, not signed off |
 | 5. Try it | draft, not signed off |
 
@@ -74,7 +74,7 @@ the bar popup. The choosing screen also says what is sent where.
 hand-over screen ("Time to get a grown-up!") was removed, page 2 was renamed from "Ask a grown-up", and "Skip setup" is in
 the header of every page again. This replaces the page 1 note below about moving it, and adds a third way out after a failed test.
 
-## 3. Voice (draft)
+## 3. Voice (agreed and built 2026-11-30)
 
 > **Give Goop a voice** 🔊
 > Goop can talk to you and listen to you. This all stays on your computer.
@@ -89,8 +89,9 @@ the header of every page again. This replaces the page 1 note below about moving
 > **[ Next ]**  ·  *Skip, I'll type instead*
 
 - Progress in plain steps, not installer output; failures in plain words with **Try again**.
-- Talk stays hidden until voice input works.
-- To check: the 450 MB size (from earlier notes, not a fresh install). Voice input is English only and untested with a child's voice.
+- No download size on the page until it has been measured. Voice input is English only and untested with a child's voice.
+- What the microphone test hears is shown on the card only, never sent to the AI. Leaving the page closes the microphone.
+- The on/off switches for speaking and talking are in the bar popup, not on this page.
 
 ## 4. How careful (draft)
 

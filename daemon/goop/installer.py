@@ -1,7 +1,7 @@
 """Running an extra's install script for the setup card: plain steps while it works, one plain sentence at the end.
 
 The scripts print what a terminal user wants to see. The card shows none of it; the whole output is kept in
-~/.cache/goop/install-<what>.log (owner-only) for the grown-up."""
+~/.cache/goop/install-<what>.log (owner-only) for whoever wants the details."""
 import os, subprocess
 
 from . import private
@@ -24,17 +24,17 @@ NO_LISTENING = "could not download the speech model"        # setup.sh only warn
 # (words in the output, plain sentence). The first match wins: pip also says "no matching version" when it is offline.
 PROBLEMS = [
     (("no space left", "disk quota exceeded"),
-     "There is not enough free space on this computer. Ask a grown-up to make room, then press Try again."),
+     "There is not enough free space on this computer. Make room, then press Try again."),
     (("name resolution", "could not resolve", "name or service not known", "new connection", "newconnectionerror",
       "network is unreachable", "connection refused", "connection reset", "timed out", "urlopen error", "connectionerror",
       "max retries"),
      "I could not download it. Check the internet, then press Try again."),
     (("permission denied", "read-only file system"),
-     "The computer did not let me save the files. Ask a grown-up for help."),
+     "The computer did not let Goop save the files. The details file says which."),
     (("no matching distribution", "could not find a version"),
-     "This computer cannot run the voice yet. Ask a grown-up for help."),
+     "This computer cannot run the voice yet."),
 ]
-UNKNOWN = "It did not finish. Press Try again. If it still does not work, ask a grown-up."
+UNKNOWN = "It did not finish. Press Try again."
 
 
 def log_path(what):
@@ -67,7 +67,7 @@ def run(what, say, popen=subprocess.Popen):
     except OSError as e:
         code, output = 1, [str(e)]
     text = "".join(output)
-    where = f" (Details for a grown-up: {log_path(what).replace(os.path.expanduser('~'), '~', 1)})"
+    where = f" (Details: {log_path(what).replace(os.path.expanduser('~'), '~', 1)})"
     if code != 0:
         say({"type": "done", "ok": False, "message": explain(text) + where})
     elif NO_LISTENING in text:

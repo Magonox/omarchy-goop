@@ -45,6 +45,8 @@ PanelWindow {
         if (e.type === "progress") aiProgress = e.message;
         else if (e.type === "done") { aiResult = e.ok ? null : { ok: false, message: e.message }; aiRefresh(); }
     }
+    // leaving the voice page or closing the card always closes the microphone
+    onStepChanged: app.stopMicTest()
     function finishLater() { app.wizardOpen = false; }      // setup is not marked done, so the card comes back next time
     property var checks: []
     property bool installing: false
@@ -68,7 +70,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     WlrLayershell.namespace: "goop-setup"
 
-    onVisibleChanged: if (visible) { step = 0; installResult = null; aiReset(); refresh(); }
+    onVisibleChanged: if (!visible) app.stopMicTest(); else { step = 0; installResult = null; aiReset(); refresh(); }
 
     function set(key, value) { Quickshell.execDetached(["python3", paths.daemon + "/settings.py", "set", key, String(value)]); }
     function refresh() { if (!doctor.running) doctor.running = true; }
@@ -108,7 +110,7 @@ PanelWindow {
         stderr: StdioCollector { onStreamFinished: if (text) console.log("INSTALL-ERR:", text) }
         onExited: (code) => {
             wz.installing = false;
-            if (!wz.installResult) wz.installResult = { ok: false, message: "It did not finish. Press Try again. If it still does not work, ask a grown-up." };
+            if (!wz.installResult) wz.installResult = { ok: false, message: "It did not finish. Press Try again." };
             wz.refresh();
             if (wz.installWhat === "voice") wz.app.reloadVoice();
         }
@@ -190,7 +192,7 @@ PanelWindow {
         Text {
             x: 20; width: parent.width - 190; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 13
             text: parent.step && parent.step.done ? "\u2713 Done. Close that window, then come back."
-                : parent.step && parent.step.password ? "Finish in the other window. A grown-up types the password there; Goop never sees it."
+                : parent.step && parent.step.password ? "Type the password in the other window. Goop never sees it."
                 : "Finish signing in with the other window and your web browser."
         }
         Pill { anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter; text: "Back to setup"; primary: true
@@ -366,33 +368,17 @@ PanelWindow {
         // ---------- 3: voice ----------
         Column {
             visible: wz.step === 2
-            x: 24; y: 84; width: parent.width - 48; spacing: 16
-            Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 14; text: "Your voice stays on your computer: speaking and listening happen here." }
+            x: 24; y: 82; width: parent.width - 48; spacing: 14
+            readonly property bool ready: wz.ok("voice") && wz.ok("listen")
+            Text { text: "Give Goop a voice"; color: wz.ink; font.pixelSize: 22; font.weight: Font.DemiBold }
+            Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 15; text: "Goop can talk and listen. Your voice stays on your computer." }
+
             Row {
-                width: parent.width; spacing: 12
-                Column {
-                    width: parent.width - 60; spacing: 2
-                    Text { text: "Goops speak their answers"; color: wz.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
-                    Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 12
-                           text: wz.ok("voice") ? "A friendly voice reads each reply. Each goop gets its own." : "The voice is not installed yet. Tap Install voice and talking below." }
-                }
-                Switch { on: !wz.app.muted; enabled: wz.ok("voice"); onToggled: wz.set("tts.muted", wz.app.muted ? "false" : "true") }
-            }
-            Row {
-                width: parent.width; spacing: 12
-                Column {
-                    width: parent.width - 60; spacing: 2
-                    Text { text: "Talk to goops"; color: wz.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
-                    Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 12
-                           text: wz.ok("listen") ? "Click a goop, then Talk. The microphone is open only while you talk, and nothing is recorded or sent anywhere." : "Speech recognition is not installed yet. Tap Install voice and talking below." }
-                }
-                Switch { on: wz.app.sttEnabled; enabled: wz.ok("listen"); onToggled: wz.set("stt.enabled", wz.app.sttEnabled ? "false" : "true") }
-            }
-            Row {
+                visible: !parent.ready
                 spacing: 10
-                Pill { visible: !wz.ok("voice") || !wz.ok("listen"); text: "Install voice and talking"; primary: true; enabled: !wz.installing
-                       onClicked: wz.run("voice") }
-                Pill { visible: !!wz.installResult && !wz.installResult.ok && wz.installWhat === "voice"; text: "Try again"; primary: true; onClicked: wz.run("voice") }
+                Pill { text: wz.installResult && !wz.installResult.ok && wz.installWhat === "voice" ? "Try again" : "Get the voice"; primary: true
+                       enabled: !wz.installing; onClicked: wz.run("voice") }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: "A download that takes a few minutes"; color: wz.dim; font.pixelSize: 12 }
             }
             Text {
                 visible: wz.installWhat === "voice" && (wz.installing || !!wz.installResult)
@@ -401,9 +387,36 @@ PanelWindow {
                 text: wz.installing ? (wz.installLine + (wz.installSeconds >= 10 ? "  (" + wz.installSeconds + " seconds so far)" : ""))
                                     : (wz.installResult ? wz.installResult.message : "")
             }
+
+            Text { visible: parent.ready && !wz.app.gooEnabled; width: parent.width; wrapMode: Text.Wrap; color: wz.accent; font.pixelSize: 13
+                   text: "Goop is switched off. Turn it on with the ghost at the top of the screen to try these." }
             Pill {
-                text: "Hear a goop"; enabled: wz.app.ttsReady && !wz.app.muted
-                onClicked: wz.app.speak(wz.app.perched.length ? wz.app.perched[0] : "setup", "Hi! I am a goop. Click me, then choose Talk or Type, and ask me anything.")
+                visible: parent.ready
+                text: "Hear Goop"; enabled: wz.app.ttsReady && !wz.app.muted
+                onClicked: wz.app.speak(wz.app.perched.length ? wz.app.perched[0] : "setup", "Hi! I am Goop. Click me, then choose Talk or Type, and ask me anything.")
+            }
+            Text { visible: parent.ready && wz.app.muted; color: wz.dim; font.pixelSize: 12; text: "Speaking is switched off in the bar popup." }
+            Pill {
+                visible: parent.ready
+                text: wz.app.micTesting ? "Stop listening" : "Try your microphone"
+                enabled: wz.app.gooEnabled && wz.app.sttEnabled
+                onClicked: wz.app.micTesting ? wz.app.stopMicTest() : wz.app.testMic()
+            }
+            Text {
+                visible: parent.ready && text !== ""
+                width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; font.pixelSize: 14
+                readonly property bool good: !wz.app.micTesting && wz.app.micHeard !== ""
+                color: good ? "#6fcf8a" : wz.ink
+                text: !wz.app.sttEnabled ? "Talking is switched off in the bar popup."
+                    : wz.app.micTesting ? (!wz.app.sttReady ? "Starting the microphone..."
+                                           : wz.app.micHeard !== "" ? "I hear: " + wz.app.micHeard : "Listening... say Hello Goop")
+                    : good ? "\u2713 I heard: \u201c" + wz.app.micHeard + "\u201d"
+                    : wz.app.micNote
+            }
+            Text {
+                text: "Skip, I'll type instead"; color: wz.dim; font.pixelSize: 12
+                visible: !parent.ready
+                MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: wz.step = 3 }
             }
         }
 
