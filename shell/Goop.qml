@@ -347,7 +347,7 @@ PanelWindow {
         chipRects = c;
     }
     function chipSlot(i) { var k = Object.keys(chipRects); return i < k.length ? chipRects[k[i]] : null; }
-    // "Fix it" under an error: the setup card, on the page that checks and tests the AI
+    // "Fix it" under an error, and "Set up voice" in the bar: the setup card, on the page that checks, tests and installs
     function openSetup() {
         wizardOpen = true;                         // showing the card resets it to page 1, so the page is chosen after
         wizardWin.step = 1;
@@ -1176,6 +1176,7 @@ PanelWindow {
         // The 3D version runs as its own program: a failure inside Qt Quick 3D must never be able to take down the shell (it once did).
         function explain3d(name: string): void { Quickshell.execDetached([root.here + "/../bin/goop-explain", name]); }
         function reply(addr: string, text: string): void { win.injectReply(addr, text); }
+        function setup(): void { win.openSetup(); }                                   // the setup card on its check page (bar popup, `goopctl setup`)
         function stop(addr: string): void { win.stopQuestion(addr); }                 // what the Stop button does
         function failure(addr: string, text: string, fix: bool): void { win.injectError(addr, text, fix); }     // show an error bubble (testing)
         function answer(addr: string, yes: bool): void { win.offerAnswered(addr, yes); }

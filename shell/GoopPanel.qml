@@ -39,7 +39,7 @@ Panel {
   }
   property var providers: []
   readonly property var problems: checks.filter(function(c) { return !c.ok })
-  readonly property bool voiceMissing: checks.some(function(c) { return c.id === "voice" && !c.ok })
+  readonly property bool voiceMissing: checks.some(function(c) { return (c.id === "voice" || c.id === "listen") && !c.ok })
   readonly property var activeProvider: {
     for (var i = 0; i < providers.length; i++) if (providers[i].active) return providers[i]
     return null
@@ -400,7 +400,7 @@ Panel {
             bordered: true
             horizontalPadding: Style.spacing.controlPaddingX
             verticalPadding: Style.spacing.controlPaddingY + Style.space(2)
-            onClicked: { Quickshell.execDetached(["xdg-terminal-exec", root.pluginDir + "/setup.sh"]); root.close() }
+            onClicked: { Quickshell.execDetached([root.pluginDir + "/bin/goopctl", "setup"]); root.close() }      // the setup card installs by clicking
           }
         }
 

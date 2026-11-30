@@ -78,3 +78,11 @@ class Run(unittest.TestCase):
         for part in ('"/install.py"', 'text: "Try again"', 'wz.installResult.ok ? "#6fcf8a" : wz.accent'):
             self.assertIn(part, qml)
         self.assertNotIn("terminal docs", qml)
+
+    def test_the_bar_button_opens_the_card_not_a_terminal(self):
+        with open(os.path.join(installer.ROOT, "shell", "GoopPanel.qml")) as f:
+            panel = f.read()
+        self.assertNotIn("xdg-terminal-exec", panel)
+        self.assertIn('"/bin/goopctl", "setup"', panel)
+        with open(os.path.join(installer.ROOT, "shell", "Goop.qml")) as f:
+            self.assertIn("function setup(): void { win.openSetup(); }", f.read())

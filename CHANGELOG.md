@@ -6,6 +6,7 @@ Work is planned in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 ## [Unreleased]
 
 ### Fixed
+- W1 (part): **"Set up voice" in the bar popup opens the setup card** instead of running `setup.sh` in a terminal (`goopctl setup`), and also appears when only the listening part is missing.
 - **Talk and Type no longer follow you to another workspace.** The two buttons and the typing box stayed on screen after switching away from their goop. They now close when the goop goes out of sight, and the microphone with them.
 - W1 (part): **installs in the setup card say what is happening and what went wrong.** Instead of raw installer lines, the card shows numbered steps with a running count of seconds; a failure is a plain sentence in red (no internet, no room, no permission) with a **Try again** button, and the full output is kept in `~/.cache/goop/install-<what>.log` (owner-only). A listening model that did not download is no longer reported as done. `daemon/install.py`.
 - W1 (part): **Talk no longer sits on "Starting the microphone..." for ever.** Without the voice installed the speech program cannot start, and Goop did not notice. Now a program that is missing, stops, or is not ready after 30 seconds turns into the typing box ("I can't hear you yet. Type your question."). A microphone that fails or hears nothing says so instead of doing nothing, and installing the voice brings Talk back without a restart.
