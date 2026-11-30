@@ -222,7 +222,7 @@ PanelWindow {
                 color: wz.ink; font.pixelSize: 20; font.weight: Font.DemiBold
             }
             Text {
-                visible: wz.step !== 1               // page 2 has "Finish later" instead, so the AI is not skipped by accident
+                visible: wz.step > 1                 // not on pages 1 and 2, so a child cannot skip the AI by accident
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 text: "Skip setup"; color: wz.dim; font.pixelSize: 12
                 MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: wz.finish() }
@@ -232,26 +232,24 @@ PanelWindow {
         // ---------- 1: meet goop ----------
         Column {
             visible: wz.step === 0
-            x: 24; y: 82; width: parent.width - 48; spacing: 14
-            Text {
-                width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 15; lineHeight: 1.25
-                text: "A small creature that lives on your windows. Click it to ask about what is in that window, by talking or typing. It can look, explain, build 3D lessons and, with your OK, do things."
+            x: 24; y: 82; width: parent.width - 48; spacing: 22
+            Column {
+                width: parent.width; spacing: 6
+                Text { text: "Hi! I'm Goop."; color: wz.ink; font.pixelSize: 28; font.weight: Font.DemiBold }
+                Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 17; text: "I'm a little helper that sits on your windows." }
             }
             Repeater {
                 model: [
-                    { t: "Your voice stays on your computer", d: "Speaking and listening run on this machine. The microphone is only open while you talk." },
-                    { t: "Nothing happens without your OK", d: "Actions show a card with exactly what will happen. You choose how careful it is, next." },
-                    { t: "It only looks when you ask", d: "Your agent (Claude Code) sees a window when you ask about it, never in the background." }
+                    { i: "\ud83d\udc46", t: "Click me", d: "and ask about what you see." },
+                    { i: "\u270b", t: "I ask first", d: "before I change anything." },
+                    { i: "\ud83e\udd16", t: "I'm an AI", d: "not a person. I can be wrong, so check with a grown-up about anything important." }
                 ]
                 delegate: Row {
                     required property var modelData
-                    width: parent.width; spacing: 12
-                    Text { text: "✓"; color: wz.accent; font.pixelSize: 16; font.weight: Font.Bold }
-                    Column {
-                        width: parent.width - 30; spacing: 2
-                        Text { text: modelData.t; color: wz.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
-                        Text { text: modelData.d; color: wz.dim; font.pixelSize: 12; width: parent.width; wrapMode: Text.Wrap }
-                    }
+                    width: parent.width; spacing: 14
+                    Text { text: modelData.i; font.pixelSize: 26; width: 36 }
+                    Text { width: parent.width - 50; wrapMode: Text.Wrap; textFormat: Text.StyledText; color: wz.ink; font.pixelSize: 17; lineHeight: 1.15
+                           text: "<b>" + modelData.t + "</b> " + modelData.d }
                 }
             }
         }
@@ -301,6 +299,10 @@ PanelWindow {
                     spacing: 10
                     Pill { text: "Next"; primary: true; enabled: wz.aiPick !== ""; onClicked: wz.aiChoose() }
                     Pill { text: "Finish later"; onClicked: wz.finishLater() }
+                }
+                Text {      // the grown-up's way to turn the setup card off for good
+                    text: "Skip setup"; color: wz.dim; font.pixelSize: 12
+                    MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: wz.finish() }
                 }
             }
 
@@ -419,6 +421,7 @@ PanelWindow {
         Column {
             visible: wz.step === 3
             x: 24; y: 84; width: parent.width - 48; spacing: 16
+            Text { width: parent.width; wrapMode: Text.Wrap; color: wz.ink; font.pixelSize: 14; text: "Your voice stays on your computer: speaking and listening happen here." }
             Row {
                 width: parent.width; spacing: 12
                 Column {
@@ -504,7 +507,7 @@ PanelWindow {
                 }
             }
             Text { width: parent.width; wrapMode: Text.Wrap; color: wz.dim; font.pixelSize: 13; lineHeight: 1.25
-                   text: "Try: \"Explain how this page works with a 3D model.\"  You can drag a goop onto another window to give it a copy, and change anything later from the ghost icon in the bar." }
+                   text: (wz.app.provider === "claude" ? "Try: \"Explain how this page works with a 3D model.\"  " : "Try: \"What can you see here?\"  ") + "You can drag a goop onto another window to give it a copy, and change anything later from the ghost icon in the bar." }
         }
 
         // footer: dots, Back, Next
@@ -527,7 +530,7 @@ PanelWindow {
                 visible: wz.step !== 1               // page 2 moves on only after a test that worked
                 anchors.right: parent.right
                 primary: true
-                text: wz.step === wz.steps - 1 ? "Finish" : (wz.step === 0 ? "Get started" : "Next")
+                text: wz.step === wz.steps - 1 ? "Finish" : (wz.step === 0 ? "Let's set me up" : "Next")
                 onClicked: { if (wz.step === wz.steps - 1) wz.finish(); else { wz.step += 1; if (wz.step === 2) wz.refresh(); } }
             }
         }

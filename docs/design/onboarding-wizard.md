@@ -5,7 +5,7 @@ Page 2 is built; the other pages are drafts. Today's wizard is `shell/Wizard.qml
 
 | Page | Status |
 |---|---|
-| 1. Meet Goop | agreed |
+| 1. Meet Goop | agreed and built |
 | 2. Ask a grown-up | agreed and built; clicked through by the owner |
 | 3. Voice | draft, not signed off |
 | 4. How careful | draft, not signed off |
@@ -16,7 +16,7 @@ Ollama, LM Studio or another local server; safety fixes before the wizard.
 
 Throughout: large text, plain words, one main button per screen.
 
-## 1. Meet Goop (agreed)
+## 1. Meet Goop (agreed, built 2026-11-30)
 
 > **Hi! I'm Goop.**
 > I'm a little helper that sits on your windows.
@@ -27,7 +27,7 @@ Throughout: large text, plain words, one main button per screen.
 >
 > **[ Let's set me up ]**
 
-- "Skip setup" moves to page 2, so a child cannot skip the AI connection by accident.
+- "Skip setup" moves to page 2 (on the grown-up's choosing screen), so a child cannot skip the AI connection by accident.
 - The "your voice stays on your computer" line moves to page 3.
 - Open: read the page aloud? Only possible once the voice is installed.
 

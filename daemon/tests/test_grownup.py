@@ -105,8 +105,17 @@ class Card(unittest.TestCase):
             self.assertIn(words, self.qml)
         self.assertNotIn("Recommended\", d: \"Sign in", self.qml)
 
+    def test_page_one(self):
+        page = self.qml.split("// ---------- 1: meet goop", 1)[1].split("// ---------- 2:", 1)[0]
+        for words in ("Hi! I'm Goop.", "Click me", "I ask first", "I'm an AI", "I can be wrong"):
+            self.assertIn(words, page)
+        self.assertIn("Let\'s set me up", self.qml)
+
     def test_page_two_cannot_be_skipped_past_by_accident(self):
-        self.assertEqual(self.qml.count("visible: wz.step !== 1"), 2)        # no "Skip setup", no "Next"
+        self.assertIn("visible: wz.step > 1 ", self.qml)                     # no "Skip setup" in the header on pages 1 and 2
+        self.assertEqual(self.qml.count("visible: wz.step !== 1"), 1)        # no "Next" on page 2
+        connecting = self.qml.split("// 2c: connect", 1)[1].split("// ---------- 3:", 1)[0]
+        self.assertNotIn("wz.finish()", connecting)                          # after a failed test: try again or later
         self.assertNotIn("setup_version", self.qml.split("function finishLater()", 1)[1].split("\n", 1)[0])
 
     def test_the_card_gets_out_of_the_way_of_the_password_window(self):
