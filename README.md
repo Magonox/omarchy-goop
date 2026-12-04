@@ -53,6 +53,21 @@ The **setup card opens by itself** the first time a goop appears. It is written 
 4. **You're in charge.** How careful Goop should be, whether a child will use it, and 3D lessons.
 5. **Let's try Goop!** Ask it something, practise saying no on a pretend card, and watch a ready-made 3D lesson.
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/setup-1.png" alt="Setup card, page 1: Hi! I'm Goop."><br><b>1. Hi! I'm Goop.</b> What Goop is.</td>
+    <td width="50%"><img src="docs/media/setup-2.png" alt="Setup card, page 2: Choose the AI"><br><b>2. Choose the AI</b> Claude, or an AI on this computer.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/setup-3.png" alt="Setup card, page 3: Give Goop a voice"><br><b>3. Give Goop a voice</b> Hear Goop and try your microphone.</td>
+    <td width="50%"><img src="docs/media/setup-4.png" alt="Setup card, page 4: You're in charge"><br><b>4. You're in charge</b> How careful Goop is, and 3D lessons.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/setup-5.png" alt="Setup card, page 5: Let's try Goop!"><br><b>5. Let's try Goop!</b> Ask, practise saying no, watch a lesson.</td>
+    <td width="50%"></td>
+  </tr>
+</table>
+
 Installing a program needs your password: you type it into a terminal window that Goop never reads. **Skip setup** closes the card at any point, and **Run setup again** in the bar popup (the ghost icon) brings it back.
 
 ### What it needs
