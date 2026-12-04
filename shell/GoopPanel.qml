@@ -437,7 +437,12 @@ Panel {
             fontFamily: root.fontFamily
             horizontalPadding: Commons.Style.spacing.controlPaddingX
             verticalPadding: Commons.Style.spacing.controlPaddingY
-            onClicked: { root.change("setup_version", 0); root.close() }      // the overlay watches the config and opens the setup card
+            tooltipText: root.on ? "Opens the setup card again, from page 1." : "Turns Goop on and opens setup."
+            onClicked: {      // one command after another: two writes at once could lose one. Asking the overlay also reopens a card left by "Finish later"
+              Quickshell.execDetached(["bash", "-c", 'python3 "$1/daemon/settings.py" set setup_version 0 && python3 "$1/daemon/settings.py" set enabled true && "$1/bin/goopctl" wizard true',
+                                       "goop-setup", root.pluginDir])
+              root.close()
+            }
           }
           Button {
             text: "Docs"

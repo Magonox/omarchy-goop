@@ -51,7 +51,7 @@ class WizardSource(unittest.TestCase):
         self.assertIn("wantWizard", source("Goop.qml"))
         panel = source("GoopPanel.qml")
         self.assertIn("Run setup again", panel)
-        self.assertIn('change("setup_version", 0)', panel)
+        self.assertIn('set setup_version 0', panel)
 
     def test_the_card_can_always_be_skipped(self):
         self.assertIn("Skip setup", source("Wizard.qml"))

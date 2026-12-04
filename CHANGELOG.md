@@ -18,6 +18,7 @@ Work is planned in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 - W2 (part): **the groundwork for connecting an AI by clicking** (no screen for it yet). `daemon/goop/presets.py` names the choices (Claude, OpenAI, Gemini, Grok, OpenRouter, Ollama, LM Studio, another address) with their cost and age notes; `daemon/connect.py` finds running local programs, lists models, and switches only when the new choice really answers. A pasted key arrives on stdin, is saved owner-only, never goes into the config or any output, and is only ever sent to the address it was given for. Only Claude is marked as tested.
 
 ### Fixed
+- **"Run setup again" always opens the setup card.** With Goop switched off, or after "Finish later", the button closed the popup and nothing happened. It now turns Goop on if needed and opens the card, and a hover hint says which it will do.
 - **The bar popup names Omarchy's colours and styles explicitly** (`Commons.Color`, `Commons.Style`). Qt 6.12 has a `Color` type of its own that a bare name could pick up.
 - W1 (part): **"Set up voice" in the bar popup opens the setup card** instead of running `setup.sh` in a terminal (`goopctl setup`), and also appears when only the listening part is missing.
 - **Talk and Type no longer follow you to another workspace.** The two buttons and the typing box stayed on screen after switching away from their goop. They now close when the goop goes out of sight, and the microphone with them.
