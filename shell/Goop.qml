@@ -645,6 +645,7 @@ PanelWindow {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 visible: detailView.contentHeight > detailView.height
                 text: "There is more: scroll to see all of it."
                 color: "#ffd98a"; font.pixelSize: 12
@@ -656,7 +657,7 @@ PanelWindow {
                 Rectangle {                              // saying no is the safe choice, so it is the filled button
                     width: denyLabel.implicitWidth + 32; height: 30; radius: 15
                     color: denyMa.containsMouse ? Qt.lighter(card.accent, 1.15) : card.accent
-                    Text { id: denyLabel; anchors.centerIn: parent; text: "No, don't"; color: "white"; font.pixelSize: 13; font.bold: true }
+                    Text { textFormat: Text.PlainText; id: denyLabel; anchors.centerIn: parent; text: "No, don't"; color: "white"; font.pixelSize: 13; font.bold: true }
                     MouseArea { id: denyMa; anchors.fill: parent; hoverEnabled: true; onClicked: win.answerApproval(card.a.id, false) }
                 }
                 Rectangle {
@@ -664,7 +665,7 @@ PanelWindow {
                     opacity: card.armed ? 1 : 0.35
                     color: approveMa.containsMouse && card.armed ? "#2c2c33" : "transparent"
                     border.width: 1; border.color: "#6a6a74"
-                    Text { id: approveLabel; anchors.centerIn: parent; text: "Yes, do it"; color: "#e4e4ea"; font.pixelSize: 13 }
+                    Text { textFormat: Text.PlainText; id: approveLabel; anchors.centerIn: parent; text: "Yes, do it"; color: "#e4e4ea"; font.pixelSize: 13 }
                     MouseArea { id: approveMa; anchors.fill: parent; enabled: card.armed; hoverEnabled: true; onClicked: win.answerApproval(card.a.id, true) }
                 }
             }
@@ -698,10 +699,11 @@ PanelWindow {
                 width: undoLabel.implicitWidth + 24; height: 24; radius: 12
                 color: undoMa.containsMouse ? "#3a3a44" : "#2c2c33"
                 border.width: 1; border.color: "#6a6a74"
-                Text { id: undoLabel; anchors.centerIn: parent; text: "Undo"; color: "white"; font.pixelSize: 13; font.bold: true }
+                Text { textFormat: Text.PlainText; id: undoLabel; anchors.centerIn: parent; text: "Undo"; color: "white"; font.pixelSize: 13; font.bold: true }
                 MouseArea { id: undoMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.runUndo(undoBar.offer) }
             }
             Text {
+                textFormat: Text.PlainText
                 visible: !!undoBar.offer
                 anchors.verticalCenter: parent.verticalCenter
                 text: "✕"; color: "#9a9aa6"; font.pixelSize: 13
@@ -720,7 +722,7 @@ PanelWindow {
         Rectangle {
             width: homeText.implicitWidth + 28; height: homeText.implicitHeight + 18; radius: 12
             color: "#f0151518"; border.width: 1.5; border.color: win.palette[0]
-            Text { id: homeText; anchors.centerIn: parent; text: "Hi! Open a window and I'll hop onto it."; color: "white"; font.pixelSize: 15 }
+            Text { textFormat: Text.PlainText; id: homeText; anchors.centerIn: parent; text: "Hi! Open a window and I'll hop onto it."; color: "white"; font.pixelSize: 15 }
         }
     }
 
@@ -961,14 +963,14 @@ PanelWindow {
                 Rectangle {
                     width: yesLabel.implicitWidth + 22; height: 22; radius: 11
                     color: yesMa.containsMouse ? Qt.lighter(win.colorOf(modelData), 1.15) : win.colorOf(modelData)
-                    Text { id: yesLabel; anchors.centerIn: parent; text: gp.offer ? gp.offer.yes : ""; color: "white"; font.pixelSize: 12; font.bold: true }
+                    Text { textFormat: Text.PlainText; id: yesLabel; anchors.centerIn: parent; text: gp.offer ? gp.offer.yes : ""; color: "white"; font.pixelSize: 12; font.bold: true }
                     MouseArea { id: yesMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: gp.answerOffer(true) }
                 }
                 Rectangle {
                     width: noLabel.implicitWidth + 22; height: 22; radius: 11
                     color: noMa.containsMouse ? "#2c2c33" : "#e6151518"
                     border.width: 1; border.color: "#44444c"
-                    Text { id: noLabel; anchors.centerIn: parent; text: gp.offer ? gp.offer.no : ""; color: "#d0d0d6"; font.pixelSize: 12 }
+                    Text { textFormat: Text.PlainText; id: noLabel; anchors.centerIn: parent; text: gp.offer ? gp.offer.no : ""; color: "#d0d0d6"; font.pixelSize: 12 }
                     MouseArea { id: noMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: gp.answerOffer(false) }
                 }
             }
@@ -983,7 +985,7 @@ PanelWindow {
                     width: stopLabel.implicitWidth + 28; height: 28; radius: 14
                     color: stopMa.containsMouse ? "#2c2c33" : "#e6151518"
                     border.width: 1; border.color: "#6a6a74"
-                    Text { id: stopLabel; anchors.centerIn: parent; text: "Stop"; color: "#f0f0f4"; font.pixelSize: 13 }
+                    Text { textFormat: Text.PlainText; id: stopLabel; anchors.centerIn: parent; text: "Stop"; color: "#f0f0f4"; font.pixelSize: 13 }
                     MouseArea { id: stopMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: gp.stop() }
                 }
             }
@@ -999,14 +1001,14 @@ PanelWindow {
                     visible: gp.errorFix
                     width: fixLabel.implicitWidth + 28; height: 28; radius: 14
                     color: fixMa.containsMouse ? Qt.lighter(win.colorOf(modelData), 1.15) : win.colorOf(modelData)
-                    Text { id: fixLabel; anchors.centerIn: parent; text: "Fix it"; color: "white"; font.pixelSize: 13; font.bold: true }
+                    Text { textFormat: Text.PlainText; id: fixLabel; anchors.centerIn: parent; text: "Fix it"; color: "white"; font.pixelSize: 13; font.bold: true }
                     MouseArea { id: fixMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { gp.closeError(); win.openSetup(1); } }
                 }
                 Rectangle {
                     width: okLabel.implicitWidth + 28; height: 28; radius: 14
                     color: okMa.containsMouse ? "#2c2c33" : "#e6151518"
                     border.width: 1; border.color: "#6a6a74"
-                    Text { id: okLabel; anchors.centerIn: parent; text: "OK"; color: "#f0f0f4"; font.pixelSize: 13 }
+                    Text { textFormat: Text.PlainText; id: okLabel; anchors.centerIn: parent; text: "OK"; color: "#f0f0f4"; font.pixelSize: 13 }
                     MouseArea { id: okMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: gp.closeError() }
                 }
             }
@@ -1286,7 +1288,7 @@ PanelWindow {
             if (win.sttAutoSend > 0) autoSend.restart();
         }
     }
-    Text { id: measure; visible: false; font.pixelSize: 14; wrapMode: Text.NoWrap; text: input.text !== "" ? input.text : box.hint }
+    Text { textFormat: Text.PlainText; id: measure; visible: false; font.pixelSize: 14; wrapMode: Text.NoWrap; text: input.text !== "" ? input.text : box.hint }
 
     MouseArea { anchors.fill: parent; onPressed: { win.askAddr = ""; win.chooseAddr = ""; } }   // click away
 
@@ -1366,6 +1368,7 @@ PanelWindow {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 visible: !input.text
                 text: box.hint
                 color: box.listening ? "#b9b9ff" : "#77777f"; font: input.font
@@ -1377,7 +1380,7 @@ PanelWindow {
             property real remain: 1
             NumberAnimation on remain { running: autoSend.running; from: 1; to: 0; duration: Math.max(1, win.sttAutoSend) }
             Rectangle { y: 0; width: parent.width * parent.remain; height: 3; radius: 1.5; color: box.accent }
-            Text { y: 5; text: "Sending...  click or type to edit"; color: "#8d8d96"; font.pixelSize: 11 }
+            Text { textFormat: Text.PlainText; y: 5; text: "Sending...  click or type to edit"; color: "#8d8d96"; font.pixelSize: 11 }
         }
     }
 
@@ -1410,14 +1413,15 @@ PanelWindow {
                     id: disc
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 38; height: 38; radius: 19
-                    color: ma.containsMouse ? "#f23a3a44" : "#f2161619"
+                    color: pickMa.containsMouse ? "#f23a3a44" : "#f2161619"
                     border.width: 1.5
-                    border.color: Qt.alpha(choice.accent, ma.containsMouse ? 1 : 0.8)
+                    border.color: Qt.alpha(choice.accent, pickMa.containsMouse ? 1 : 0.8)
                     Behavior on color { ColorAnimation { duration: 90 } }
                     MicGlyph { visible: btn.modelData.k === "talk"; anchors.centerIn: parent; scale: 1.1 }
                     PencilGlyph { visible: btn.modelData.k === "type"; anchors.centerIn: parent; scale: 1.1 }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 42
                     text: btn.modelData.label
@@ -1425,7 +1429,7 @@ PanelWindow {
                     style: Text.Outline; styleColor: "#cc000000"
                 }
                 MouseArea {
-                    id: ma
+                    id: pickMa
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor

@@ -1,5 +1,5 @@
 """K1: a card shows everything, in plain words, and warns about risky commands."""
-import os, tempfile, unittest
+import os, re, tempfile, unittest
 from unittest import mock
 
 from goop import approvals, risk, tools
@@ -54,7 +54,7 @@ class Cards(unittest.TestCase):
         summary = card.split("card.a.summary", 1)[1].split("Rectangle", 1)[0]
         self.assertIn("maximumLineCount: 5", summary)                     # a window title cannot push the buttons away
         self.assertIn("enabled: card.armed", card)
-        self.assertEqual(card.count("textFormat: Text.PlainText"), 4)      # file names and commands are never read as markup
+        self.assertEqual(card.count("textFormat: Text.PlainText"), len(re.findall(r"(?<![\w.])Text\s*\{", card)))   # nothing on the card is read as markup
 
     def test_undo_button_is_clickable_and_plain(self):
         with open(QML) as f:
