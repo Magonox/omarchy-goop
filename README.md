@@ -45,28 +45,28 @@ An [Omarchy](https://omarchy.org) plugin: a Quickshell overlay and a small Pytho
 omarchy plugin add https://github.com/Magonox/omarchy-goop.git --enable
 ```
 
-The **setup card opens by itself** the first time a goop appears. It checks what you have, installs the voice with one button, and lets you choose how careful Goop is. Skip it any time, and run it again from the ghost icon in the bar (**Run setup again**).
+The **setup card opens by itself** the first time a goop appears. It is written for the grown-up who sets Goop up. One button, bottom right, moves you on:
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/media/setup-1.png" alt="Setup card, step 1: Meet Goop. Your voice stays on your computer, nothing happens without your OK, it only looks when you ask"><br><b>Step 1.</b> What Goop is, and three promises.</td>
-    <td width="50%"><img src="docs/media/setup-4.png" alt="Setup card, step 4: Ask first, Ask for everything or Look only, and 3D lessons on, automatic or off"><br><b>Step 4.</b> How careful Goop is, and 3D lessons.</td>
-  </tr>
-</table>
+1. **Hi! I'm Goop.** What Goop is: an AI, which can be wrong.
+2. **Choose the AI.** Claude, or an AI on this computer (experimental). Then one button per step, to install, sign in or start, download, and **Test it**. Optional extras come last.
+3. **Give Goop a voice.** Download the voice, hear Goop, and try your microphone.
+4. **You're in charge.** How careful Goop should be, whether a child will use it, and 3D lessons.
+5. **Let's try Goop!** Ask it something, practise saying no on a pretend card, and watch a ready-made 3D lesson.
 
-The five steps are: meet Goop, check your setup (one-click installs), the voice, safety and 3D lessons, and a first try.
+Installing a program needs your password: you type it into a terminal window that Goop never reads. **Skip setup** closes the card at any point, and **Run setup again** in the bar popup (the ghost icon) brings it back.
 
 ### What it needs
 
 | | |
 |---|---|
-| **Required** | Omarchy with Hyprland, the [Claude Code](https://claude.com/claude-code) CLI (`claude`, logged in), `grim` |
-| **Voice and talking** (optional, one button in the setup card) | `python3` and about 450 MB: the voice (about 75 MB) and the speech recognizer (about 140 MB) plus their libraries, in a private folder `~/.local/share/goop`. Needs `paplay` and `parecord` (PipeWire's pulse layer, already on Omarchy). |
-| **3D lessons** (optional) | `sudo pacman -S qt6-quick3d deno`. `deno` runs the model's shape code in a sandbox with no file, network or process access. |
+| **Required** | Omarchy with Hyprland, `grim`, and an AI: the [Claude Code](https://claude.com/claude-code) CLI (`claude`, signed in), or an experimental AI on this computer. The setup card can install either. Claude is paid, for adults (18+), and accounts cannot be shared. |
+| **Voice and talking** (optional, **Get the voice** in the setup card) | `python3` and about 450 MB: the voice (about 75 MB) and the speech recognizer (about 140 MB) plus their libraries, in a private folder `~/.local/share/goop`. Needs `paplay` and `parecord` (PipeWire's pulse layer, already on Omarchy). |
+| **3D lessons** (optional, Claude only) | `sudo pacman -S qt6-quick3d deno`. `deno` runs the model's shape code in a sandbox with no file, network or process access. |
+| **AI on this computer** (optional, experimental) | Ollama and a download of about 2 GB. It is slower, can get things wrong, and has no 3D lessons. |
 | **Typing into terminals, reading PDFs** (optional) | `wtype`, `poppler` (`pdftotext`) |
 | **Reading web pages** (optional) | Chromium, plus one command: `bin/goop-install-pagereader` (below) |
 
-`omarchy plugin validate .` passes, and the setup card shows exactly which of these you have and the fix for each one you do not.
+`omarchy plugin validate .` passes, and the **Setup** list in the bar popup shows which of these you have and the fix for each one you do not.
 
 ## Using it
 
@@ -76,9 +76,12 @@ The five steps are: meet Goop, check your setup (one-click installs), the voice,
 | Talk | Speak; about a second of quiet ends the question. Your words show with a bar running down, then it is asked. Type or click to edit instead. |
 | Type | A small box opens. Enter sends, Esc closes. |
 | Drag a goop onto another window | A copy peels off with its own color and voice. |
-| Press **Approve** on a card | The action runs. **Deny**, or ignore it for 90 seconds, and nothing happens. |
+| Press **Yes, do it** on a card | The action runs. **No, don't**, or ignoring it for 90 seconds, means nothing happens. |
+| Press **Undo** after files were moved | They go back. The button stays for ten minutes. |
+| Press **Stop** under a goop | It stops working on the question. A question also ends by itself after three minutes of the AI working. |
+| Press **Fix it** under an error | The setup card opens where the AI is connected. |
 | Ask for a model: *"explain how this page works with a 3D model"* | A card asks first, then the lesson builds and plays, narrated. **Close lesson** (top right of it) or `bin/goopctl explain3d stop` ends it. |
-| Click the ghost icon in the bar | Settings: animations, voice, talking, access level, 3D lessons, agent, a setup checklist. |
+| Click the ghost icon in the bar | Turn Goop off or on, **Bring my goop here**, and settings: animations, voice, talking, access level, young user, 3D lessons, agent, a setup checklist. |
 
 `bin/goopctl` talks to the running goop: `list`, `say <addr> "..."`, `speak`, `mute`, `hush`, `explain3d <name>`, `config get|set`.
 
@@ -88,13 +91,13 @@ Goop is good at *explaining how things work*, for yourself, a class or a curious
 
 - **Lessons in plain words.** Ask "how does a hot air balloon rise?" and it builds a narrated 3D model, pitched at about a ten-year-old's level: the finished machine, taken apart one part at a time with everyday comparisons, then put back together to do its job.
 - **No typing needed.** Click the goop and press **Talk**. Speech runs on the computer and nothing is recorded.
-- **Calm when you want it.** Choose **Look only** in the setup card or bar panel, so Goop can see and explain but never change anything, and leave 3D lessons on **Ask me first** so you approve each one.
+- **Calm when you want it.** Choose **Look only** in the setup card or bar panel, so Goop can see and explain but never change anything, and leave 3D lessons on **On: ask me first** so you approve each one.
 - **Good for a projector.** Ask about whatever is on screen and let the model explain it to the room.
 
 ## Privacy and permissions
 
 **What leaves your computer.**
-- **Your agent.** When you ask, Goop sends the question and that window's context (the terminal's project and recent output, the folder listing, the page text, or a screenshot) to your **Claude Code CLI**, the same as if you had pasted it yourself. Goop never looks at a window in the background.
+- **Your agent.** When you ask, Goop sends the question and that window's context (the terminal's project and recent output, the folder listing, the page text, or a screenshot) to the AI you chose, the same as if you had pasted it yourself. With Claude that is your **Claude Code CLI**; with an AI on this computer it stays on this computer. Goop never looks at a window in the background.
 - **3D lessons.** After you approve a card, the topic and a short summary of the page go to a Claude model that plans the lesson (about 20 to 40 cents on the API, or counted against your plan). Set **3D lessons: Off** and nothing is ever sent for this.
 - Nothing else. There is no telemetry, no account, no server of ours.
 
@@ -110,13 +113,11 @@ Goop is good at *explaining how things work*, for yourself, a class or a curious
 
 ## Choosing the agent
 
-Goop talks to Claude Code by default (3D lessons are planned with the `claude` CLI for now). `python3 daemon/connect.py choices` lists the named choices (OpenAI, Gemini, Grok,
-OpenRouter, Ollama, LM Studio, another address) and which local programs are running; `connect.py use <name>` tests one and switches only if it answers (a key goes in on stdin with `--stdin`).
-**An AI on this computer is experimental** (Ollama, LM Studio): replies may be slow or wrong, there are **no 3D lessons** (they need
-Claude), and Goop asks it not to think, to keep replies to 800 tokens and to use temperature 0.2 (change with `reasoning_effort`,
-`max_tokens`, `temperature` in its entry; `null` leaves one out). For Ollama it makes a `goop-...` copy of the model with room for
-16384 tokens. Online services are "coming soon" in `connect.py` until tried for real. Or write the entry yourself: add any **OpenAI-compatible** endpoint (OpenAI, xAI Grok, Gemini's
-compatible endpoint, Ollama, LM Studio, OpenRouter, Groq, Together...) to `~/.config/goop/config.json`:
+Choose it on page 2 of the setup card: **Claude** (the default; 3D lessons need it), or **an AI on this computer** through Ollama. Other online services and LM Studio are marked "coming soon" there because they have not been tried for real.
+
+**An AI on this computer is experimental** (Ollama, LM Studio): replies may be slow or wrong, there are **no 3D lessons**, and Goop asks it not to think, to keep replies to 800 tokens and to use temperature 0.2 (change with `reasoning_effort`, `max_tokens`, `temperature` in its entry; `null` leaves one out). For Ollama it makes a `goop-...` copy of the model with room for 16384 tokens.
+
+**By hand:** `python3 daemon/connect.py choices` lists the named choices and which local programs are running, and `connect.py use <name>` tests one and switches only if it answers (a key goes in on stdin with `--stdin`). Or write the entry yourself: add any **OpenAI-compatible** endpoint (OpenAI, xAI Grok, Gemini's compatible endpoint, Ollama, LM Studio, OpenRouter, Groq, Together...) to `~/.config/goop/config.json`:
 
 ```json
 {
@@ -147,8 +148,8 @@ Everything in the panel and the setup card is saved to `~/.config/goop/config.js
 
 | | |
 |---|---|
-| The setup card says the agent is missing | Install Claude Code and run `claude` once to log in. |
-| No voice / no Talk button | Setup card, step 2: **Install voice and talking**. |
+| Goop says the AI is not installed or not signed in | Press **Fix it**, or **Run setup again** in the bar popup, and use the buttons on page 2. |
+| No voice / no Talk button | Setup card, page 3: **Get the voice**. Check that talking is switched on in the bar popup. |
 | A web page is only read by screenshot | Run `bin/goop-install-pagereader` and **restart Chromium**. |
 | 3D lessons say they need something | `sudo pacman -S qt6-quick3d deno`. |
 | Goop disappears after a theme change | Some theme tools rewrite `~/.config/omarchy/shell.json` and drop third-party plugins; re-add `{"id": "io.github.magonox.goop"}` to `.plugins` in your post-theme hook (see `docs/DEVELOPMENT.md`). |
