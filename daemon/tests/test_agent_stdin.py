@@ -45,7 +45,7 @@ class Main(unittest.TestCase):
     def test_bad_stdin_emits_an_error_event(self):
         evs = self.run_main(["--address", "0x1", "--stdin"], "garbage\n")
         self.assertEqual([e["type"] for e in evs], ["error"])
-        self.assertIn("stdin", evs[0]["message"])
+        self.assertIn("did not get your question", evs[0]["message"])
 
     def test_needs_exactly_one_source(self):
         for argv in (["--address", "0x1"], ["--address", "0x1", "--stdin", "--command", "x"]):

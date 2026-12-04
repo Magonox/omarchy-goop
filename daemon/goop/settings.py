@@ -27,6 +27,8 @@ def parse(key, raw):
         if raw not in CHOICES[key]:
             raise ValueError(f"{key} must be one of: {', '.join(CHOICES[key])}")
         return raw
+    if key == "young_user" and raw not in ("true", "false"):
+        raise ValueError("young_user must be true or false")
     try:
         return json.loads(raw)
     except ValueError:

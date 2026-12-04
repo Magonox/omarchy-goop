@@ -17,7 +17,7 @@ def resolve(title, home=None):
     if t.startswith(("/", "~")):
         p = os.path.expanduser(t)
         return (p, "high", []) if os.path.isdir(p) else (None, "low", [])
-    found, visited = [], 0
+    found, visited, gave_up = [], 0, False
     for root, dirs, _ in os.walk(home):
         depth = root[len(home):].count(os.sep)
         dirs[:] = [d for d in dirs if d not in SKIP and not d.startswith(".")] if depth < SEARCH_DEPTH else []
@@ -25,11 +25,12 @@ def resolve(title, home=None):
         if os.path.basename(root) == t and root != home:
             found.append(root)
         if visited > SEARCH_BUDGET:
+            gave_up = True
             break
     found.sort(key=lambda p: p.count(os.sep))
     if not found:
         return None, "low", []
-    return found[0], ("high" if len(found) == 1 else "medium"), found[1:]
+    return found[0], ("high" if len(found) == 1 and not gave_up else "medium"), found[1:]
 
 
 def listing(path):

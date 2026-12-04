@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "goo.js" as Goo
+import "summon.js" as Summon
 
 // Goop: lives on windows. The first active window gets one; drag any goop onto another window to peel off a copy.
 Scope {
@@ -16,7 +17,7 @@ Scope {
     // shell facades), so the live state is published to a small file that the panel watches.
     // A string, so it only "changes" when the state really does (an object would re-fire on every dependency re-evaluation).
     readonly property string statusJson: JSON.stringify({ goops: win.perched.length, voiceReady: win.ttsReady, muted: win.muted,
-                                                          animations: win.animations, enabled: win.gooEnabled, provider: win.provider, access: win.access, explainers: win.explainers, voiceInput: win.sttEnabled })
+                                                          animations: win.animations, enabled: win.gooEnabled, provider: win.provider, access: win.access, explainers: win.explainers, voiceInput: win.sttEnabled, youngUser: win.youngUser })
     readonly property string statusPath: Quickshell.env("HOME") + "/.cache/goop/status.json"
     onStatusJsonChanged: statusWrite.restart()
     Timer {
@@ -52,6 +53,33 @@ PanelWindow {
     readonly property var palette: ["#e5484d", "#3e63dd", "#30a46c", "#f5a524", "#8e4ec6", "#12a594", "#e93d82", "#f76b15"]
 
     property var perched: []                // addresses of windows that have a goop
+    // --- never stuck: with no window to sit on, a goop waits at the top of the screen and says what to do ---
+    property bool stateSeen: false          // window positions have arrived at least once
+    property string activeAddr: ""
+    property bool summonedHome: false       // "Bring my goop here" on a screen with no windows
+    readonly property bool anyWindowVisible: Object.keys(geo).some(function (a) { return geo[a].visible; })
+    readonly property bool homeGoop: gooEnabled && stateSeen && !anyWindowVisible && (perched.length === 0 || summonedHome) && !dragging && !settling
+    onAnyWindowVisibleChanged: if (anyWindowVisible) summonedHome = false
+    Timer { id: homeTimer; interval: 10000; onTriggered: win.summonedHome = false }
+    // give `addr` a goop, taking over the colour and personality of `from` when one is moving
+    function place(addr, from) {
+        var c = {}, sd = {};
+        for (var k in colors) c[k] = colors[k];
+        for (var j in seeds) sd[j] = seeds[j];
+        c[addr] = from ? colorOf(from) : nextColor();
+        sd[addr] = from ? seedOf(from) : Math.floor(Math.random() * 100000);
+        colors = c;
+        seeds = sd;
+        perched = perched.filter(function (a) { return a !== from; }).concat([addr]);
+    }
+    function bring() {
+        if (!gooEnabled || dragging || settling) return;
+        var p = Summon.plan(perched, geo, activeAddr);
+        if (p.do === "none") { summonedHome = true; homeTimer.restart(); return; }
+        if (p.do === "add") place(p.to, "");
+        else if (p.do === "move") place(p.to, p.from);
+        setMood(p.to, "happy", 1500);
+    }
     property var colors: ({})               // address -> color
     property var seeds: ({})                // address -> personality seed (eyes, blink rhythm, squish)
     property var moods: ({})                // address -> {m, until}; "_drag" is the dragged blob
@@ -82,7 +110,7 @@ PanelWindow {
     property bool gooEnabled: true
     onGooEnabledChanged: if (!gooEnabled) {
         stopSpeech(); askAddr = ""; chooseAddr = ""; wizardOpen = false;
-        ttsReady = false; sttWanted = false; sttReady = false; sttWantListen = false;
+        ttsReady = false; sttWanted = false; sttReady = false; sttWantListen = false; sttState = "idle"; sttNote = "";
     }
     readonly property bool animLive: animations === "full"
     readonly property bool animEyes: animations !== "off"
@@ -92,14 +120,15 @@ PanelWindow {
     property bool configLoaded: false
     property bool wizardOpen: false
     property bool wizardShown: false
-    readonly property bool wantWizard: gooEnabled && configLoaded && setupVersion < 1 && perched.length > 0
+    readonly property bool wantWizard: gooEnabled && configLoaded && setupVersion < 1 && stateSeen       // no window needed: a new computer has none
     onWantWizardChanged: if (wantWizard && !wizardShown) { wizardShown = true; wizardOpen = true; }
     function reloadVoice() {          // after setup installed the voice: start the voice and microphone processes again so they find it
         ttsReady = false; tts.running = false; voiceRestart.start();
-        sttWanted = false; sttReady = false; sttWantListen = false;
+        sttWanted = false; sttReady = false; sttWantListen = false; sttState = "idle"; sttNote = ""; micTesting = false;    // "off" must not outlive an install
     }
     Timer { id: voiceRestart; interval: 500; onTriggered: tts.running = true }
     property string provider: "claude"
+    property bool youngUser: false         // the person may be a child: the daemon adds age-appropriate instructions to the agent
     property string explainers: "offer"    // 3D lessons: offer (a card asks first) | auto | never (enforced in the daemon)
     property string access: "ask"          // look | ask | ask_all (enforced in the daemon; shown in the settings panel)
     function setMuted(on) {
@@ -117,6 +146,7 @@ PanelWindow {
             if (setupVersion >= 1) { wizardOpen = false; wizardShown = false; }         // finished: it may open again when the panel resets setup_version to 0
             access = (c.access === "look" || c.access === "ask_all") ? c.access : "ask";
             explainers = (c.explainers === "auto" || c.explainers === "never") ? c.explainers : "offer";
+            youngUser = c.young_user === true;
             sttEnabled = !(c.stt && c.stt.enabled === false);
             sttAutoSend = (c.stt && c.stt.auto_send_ms !== undefined) ? c.stt.auto_send_ms : 1500;
             setMuted(!!(c.tts && c.tts.muted));      // muting from the panel (or goopctl) is saved, so it survives a restart
@@ -155,6 +185,23 @@ PanelWindow {
     property string sttState: "idle"        // idle | listening | off (the speech process said it is not available)
     property string chooseAddr: ""          // goop whose Talk / Type buttons are showing
     property real sttLevel: 0
+    property string sttNote: ""             // what to tell the person after listening came to nothing
+    // "Try your microphone" on the setup card: what is heard is only shown there, never sent to the AI
+    property bool micTesting: false
+    property string micHeard: ""
+    property string micNote: ""
+    function testMic() {
+        askAddr = ""; chooseAddr = ""; micHeard = ""; micNote = "";
+        if (sttState === "off") sttState = "idle";            // try again after an earlier failure
+        micTesting = true;
+        startListening();
+    }
+    function stopMicTest() {
+        if (!micTesting) return;
+        micTesting = false;
+        cancelListening();
+        sttIdle.restart();
+    }
     property int sttAutoSend: 1500          // ms the heard text stays on screen before it is sent (0 = wait for Enter)
     signal sttPartial(string text)
     signal sttFinal(string text)
@@ -162,10 +209,24 @@ PanelWindow {
     Timer { id: sttIdle; interval: 180000; onTriggered: { win.sttWanted = false; win.sttReady = false; win.sttWantListen = false; } }
     onAskAddrChanged: if (askAddr === "" && chooseAddr === "") sttIdle.restart()
     onChooseAddrChanged: if (askAddr === "" && chooseAddr === "") sttIdle.restart()
+    // the speech process is missing, died or never got ready: say so by offering typing, instead of "Starting the microphone..." for ever
+    function sttFailed(why) {
+        console.log("GOOP stt unavailable:", why);
+        sttState = "off"; sttReady = false; sttWantListen = false; sttLevel = 0;
+        if (micTesting) { micTesting = false; micNote = "The microphone did not work."; }
+        sttWanted = false;
+        if (chooseAddr !== "") { var a = chooseAddr; chooseAddr = ""; askAddr = a; }      // no microphone: go straight to typing
+    }
+    Timer {     // loading takes a second or two; this long means it is not coming
+        interval: 30000
+        running: win.gooEnabled && win.sttEnabled && win.sttWanted && !win.sttReady && win.sttState !== "off"
+        onTriggered: win.sttFailed("not ready after 30 seconds")
+    }
     function sttWrite(o) { if (sttReady) stt.write(JSON.stringify(o) + "\n"); }
     function startListening() {
         sttIdle.stop();
         if (!sttEnabled) return;
+        sttNote = "";
         sttWanted = true;
         if (sttReady) { sttWantListen = false; sttWrite({ cmd: "listen", address: askAddr }); } else sttWantListen = true;
     }
@@ -175,16 +236,22 @@ PanelWindow {
         var e;
         try { e = JSON.parse(line); } catch (x) { return; }
         if (e.type === "ready") { sttReady = true; sttState = "idle"; if (sttWantListen) startListening(); }
-        else if (e.type === "unavailable" || e.type === "disabled") {
-            sttReady = false; sttState = "off"; sttWantListen = false; console.log("GOOP stt:", e.type, e.why || "");
-            if (chooseAddr !== "") { var a = chooseAddr; chooseAddr = ""; askAddr = a; }      // no microphone: go straight to typing
-        }
-        else if (e.type === "listening") sttState = "listening";
+        else if (e.type === "unavailable" || e.type === "disabled") sttFailed(e.why || e.type);
+        else if (e.type === "listening") { sttState = "listening"; sttNote = ""; }
         else if (e.type === "level") sttLevel = e.v;
-        else if (e.type === "partial") sttPartial(e.text);
-        else if (e.type === "final") sttFinal(e.text);
+        else if (e.type === "partial") { if (micTesting) micHeard = e.text; else sttPartial(e.text); }
+        else if (e.type === "final" && micTesting) {
+            micTesting = false;
+            micHeard = String(e.text || "").trim();
+            if (micHeard === "") micNote = "I did not hear anything. Try again.";
+            sttIdle.restart();
+        }
+        else if (e.type === "final") {
+            if (String(e.text || "").trim() === "") sttNote = "I did not hear anything. Try the mic again, or type.";
+            sttFinal(e.text);
+        }
         else if (e.type === "idle") { sttState = "idle"; sttLevel = 0; }
-        else if (e.type === "error") { sttState = "idle"; sttLevel = 0; console.log("GOOP stt error:", e.why); }
+        else if (e.type === "error") { if (micTesting) { micTesting = false; micNote = "The microphone did not work."; } sttState = "idle"; sttLevel = 0; sttNote = "The microphone did not work. Type your question."; console.log("GOOP stt error:", e.why); }
     }
     property var approvals: []              // actions waiting for the user's Approve/Deny (from the daemon)
     property var answered: ({})             // ids already answered, so a stale poll cannot bring a card back
@@ -204,6 +271,40 @@ PanelWindow {
         answerProc.command = ["python3", root.daemon + "/answer.py", id, yes ? "yes" : "no"];
         answerProc.running = true;
     }
+    // --- Undo button for the last move (from the daemon); a click runs undo.py directly, no model involved ---
+    property var undos: []
+    property var undoGone: ({})             // ids dismissed or already undone
+    property string undoNote: ""            // what the last Undo did, shown in the same place for a moment
+    property string undoNoteAddr: ""
+    readonly property var undoOffer: firstUndo()
+    function firstUndo() {
+        for (var i = 0; i < undos.length; i++) {
+            var sp = spotOf(undos[i].address);
+            if (sp && sp.vis && !undoGone[undos[i].id]) return undos[i];
+        }
+        return null;
+    }
+    function dropUndo(id) {
+        var g = {};
+        for (var k in undoGone) g[k] = true;
+        g[id] = true;
+        undoGone = g;
+    }
+    function runUndo(offer) {
+        if (undoProc.running) return;
+        undoNoteAddr = offer.address;
+        undoProc.command = ["python3", root.daemon + "/undo.py", offer.id];
+        undoProc.running = true;
+        dropUndo(offer.id);
+    }
+    function undoDone(text) {
+        var r;
+        try { r = JSON.parse(text); } catch (e) { r = { error: "something went wrong" }; }
+        undoNote = r.error ? "Could not undo: " + r.error
+            : r.restored === r.total ? "Done. " + r.restored + " put back."
+            : "Put back " + r.restored + " of " + r.total + ". The others have changed since.";
+        undoNoteTimer.restart();
+    }
     signal ask(string addr, string text)    // delegates listen and run the agent
     // clicking a goop offers Talk and Type, one on each side of it; with no microphone it goes straight to the typing box
     function clickGoop(addr) {
@@ -213,7 +314,7 @@ PanelWindow {
         else openAsk(addr, false);
     }
     function openAsk(addr, voice) {
-        chooseAddr = ""; stopSpeech(); askAddr = addr;
+        stopMicTest(); chooseAddr = ""; stopSpeech(); sttNote = ""; askAddr = addr;
         if (voice) startListening();
     }
     function speak(addr, text) {
@@ -269,6 +370,15 @@ PanelWindow {
         chipRects = c;
     }
     function chipSlot(i) { var k = Object.keys(chipRects); return i < k.length ? chipRects[k[i]] : null; }
+    // the setup card on a given page: 1 "Choose the AI" (Fix it under an error), 2 the checks and installs (Set up voice in the bar)
+    function openSetup(page) {
+        wizardOpen = true;                         // showing the card resets it to page 1, so the page is chosen after
+        wizardWin.aiReset();
+        wizardWin.step = page;
+        wizardWin.refresh();
+    }
+    signal stopQuestion(string addr)
+    signal injectError(string addr, string text, bool fix)
     signal injectReply(string addr, string text)   // test hooks (IPC): show a reply / press a button without the agent or a mouse
     signal offerAnswered(string addr, bool yes)
     function colorOf(addr) { return colors[addr] || palette[0]; }
@@ -322,6 +432,7 @@ PanelWindow {
     mask: Region {
         item: win.dragging ? full : none
         Region { item: card }
+        Region { item: undoBar }
         Region { item: slot0 }
         Region { item: slot1 }
         Region { item: slot2 }
@@ -378,6 +489,9 @@ PanelWindow {
                     }
                     win.geo = g;
                     win.approvals = s.approvals || [];
+                    win.undos = s.undos || [];
+                    win.activeAddr = s.active || "";
+                    win.stateSeen = true;
                     // a closed window takes its goop with it (never mid-drag)
                     if (!win.dragging && !win.settling) {
                         var kept = win.perched.filter(function (a) { return g[a] !== undefined; });
@@ -419,6 +533,8 @@ PanelWindow {
         running: win.gooEnabled && win.sttEnabled && win.sttWanted
         stdinEnabled: true
         command: [root.venvPython, root.daemon + "/stt_server.py"]
+        // a program that is not there gives no "started" and no "exited": only this changes
+        onRunningChanged: if (!running && win.gooEnabled && win.sttEnabled && win.sttWanted) win.sttFailed("the speech program stopped or could not start")
         stdout: SplitParser { onRead: line => win.sttEvent(line) }
         stderr: StdioCollector { onStreamFinished: if (text) console.log("STT-ERR:", text) }
     }
@@ -436,19 +552,25 @@ PanelWindow {
     }
 
     Process { id: answerProc }
+    Process { id: undoProc; stdout: StdioCollector { onStreamFinished: win.undoDone(text) } }
+    Timer { id: undoNoteTimer; interval: 6000; onTriggered: win.undoNote = "" }
 
-    // --- approval card: shows the exact action; nothing happens until Approve ---
+    // --- approval card: shows the whole action in plain words; nothing happens until Approve ---
     Item {
         id: card
         readonly property var a: win.approval
         readonly property var spot: a ? win.spotOf(a.address) : null
         readonly property color accent: a ? win.colorOf(a.address) : "#888"
-        readonly property real cardW: 290
+        readonly property real cardW: 340
+        readonly property string aid: a ? a.id : ""      // `a` is a new object on every state poll; the id is what tells cards apart
+        property bool armed: false                       // Approve wakes up a moment after the card appears, so a click already on its way cannot approve
+        onAidChanged: { armed = false; detailView.contentY = 0; if (aid !== "") armTimer.restart(); else armTimer.stop(); }
+        Timer { id: armTimer; interval: 1200; onTriggered: card.armed = true }
         visible: !!a
         width: a ? cardW : 0
         height: a ? col.implicitHeight + 22 : 0
         x: spot ? Math.max(8, Math.min(win.width - cardW - 8, spot.x - cardW / 2)) : 0
-        y: spot ? spot.y + 26 : 0
+        y: spot ? Math.max(8, Math.min(win.height - height - 8, spot.y + 26)) : 0
         Rectangle {
             anchors.fill: parent
             radius: 12
@@ -463,42 +585,144 @@ PanelWindow {
             spacing: 8
             Text {
                 width: parent.width
+                text: card.a ? (card.a.explain || "") : ""
+                visible: text !== ""
+                textFormat: Text.PlainText
+                color: "#f0f0f4"; font.pixelSize: 14; font.weight: Font.DemiBold
+                wrapMode: Text.Wrap
+            }
+            Text {
+                width: parent.width
                 text: card.a ? card.a.summary : ""
+                textFormat: Text.PlainText
                 color: "#b9b9c2"; font.pixelSize: 12
-                wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                // may hold a window title, which a web page chooses: capped, so it can never push the buttons off the screen
+                wrapMode: Text.Wrap; maximumLineCount: 5; elide: Text.ElideRight
+            }
+            Rectangle {
+                visible: !!card.a && !!card.a.warning
+                width: parent.width
+                height: visible ? warnText.implicitHeight + 14 : 0
+                radius: 6
+                color: "#33ffb020"
+                border.width: 1; border.color: "#ffb020"
+                Text {
+                    id: warnText
+                    x: 8; y: 7; width: parent.width - 16
+                    text: card.a && card.a.warning ? "Careful! " + card.a.warning + " Ask a grown-up if you are not sure." : ""
+                    textFormat: Text.PlainText
+                    color: "#ffd98a"; font.pixelSize: 13
+                    wrapMode: Text.Wrap
+                }
             }
             Rectangle {
                 visible: !!card.a && card.a.detail !== ""
                 width: parent.width
-                height: visible ? detail.implicitHeight + 12 : 0
+                height: visible ? Math.min(detail.implicitHeight, 200) + 12 : 0
                 radius: 6
                 color: "#1fffffff"
-                Text {
-                    id: detail
-                    x: 8; y: 6; width: parent.width - 16
-                    text: card.a ? card.a.detail : ""
-                    color: "#f0f0f0"; font.family: "monospace"; font.pixelSize: 12
-                    wrapMode: Text.WrapAnywhere; maximumLineCount: 12; elide: Text.ElideRight
+                Flickable {
+                    id: detailView
+                    x: 8; y: 6; width: parent.width - 16; height: parent.height - 12
+                    contentWidth: width; contentHeight: detail.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Text {
+                        id: detail
+                        width: detailView.width - 6
+                        text: card.a ? card.a.detail : ""
+                        textFormat: Text.PlainText
+                        color: "#f0f0f0"; font.family: "monospace"; font.pixelSize: 12
+                        wrapMode: Text.WrapAnywhere
+                    }
                 }
+                Rectangle {                              // scroll bar, only when there is more than fits
+                    visible: detailView.contentHeight > detailView.height
+                    anchors.right: parent.right; anchors.rightMargin: 3
+                    y: 6 + detailView.visibleArea.yPosition * detailView.height
+                    width: 3; radius: 1.5; height: detailView.visibleArea.heightRatio * detailView.height
+                    color: "#8a8a94"
+                }
+            }
+            Text {
+                textFormat: Text.PlainText
+                visible: detailView.contentHeight > detailView.height
+                text: "There is more: scroll to see all of it."
+                color: "#ffd98a"; font.pixelSize: 12
             }
             Row {
-                spacing: 6
-                layoutDirection: Qt.RightToLeft     // buttons sit on the right, Approve outermost
+                spacing: 8
+                layoutDirection: Qt.RightToLeft
                 width: parent.width
-                Rectangle {
-                    width: approveLabel.implicitWidth + 24; height: 24; radius: 12
-                    color: approveMa.containsMouse ? Qt.lighter(card.accent, 1.15) : card.accent
-                    Text { id: approveLabel; anchors.centerIn: parent; text: "Approve"; color: "white"; font.pixelSize: 12; font.bold: true }
-                    MouseArea { id: approveMa; anchors.fill: parent; hoverEnabled: true; onClicked: win.answerApproval(card.a.id, true) }
-                }
-                Rectangle {
-                    width: denyLabel.implicitWidth + 24; height: 24; radius: 12
-                    color: denyMa.containsMouse ? "#2c2c33" : "transparent"
-                    border.width: 1; border.color: "#44444c"
-                    Text { id: denyLabel; anchors.centerIn: parent; text: "Deny"; color: "#d0d0d6"; font.pixelSize: 12 }
+                Rectangle {                              // saying no is the safe choice, so it is the filled button
+                    width: denyLabel.implicitWidth + 32; height: 30; radius: 15
+                    color: denyMa.containsMouse ? Qt.lighter(card.accent, 1.15) : card.accent
+                    Text { textFormat: Text.PlainText; id: denyLabel; anchors.centerIn: parent; text: "No, don't"; color: "white"; font.pixelSize: 13; font.bold: true }
                     MouseArea { id: denyMa; anchors.fill: parent; hoverEnabled: true; onClicked: win.answerApproval(card.a.id, false) }
                 }
+                Rectangle {
+                    width: approveLabel.implicitWidth + 32; height: 30; radius: 15
+                    opacity: card.armed ? 1 : 0.35
+                    color: approveMa.containsMouse && card.armed ? "#2c2c33" : "transparent"
+                    border.width: 1; border.color: "#6a6a74"
+                    Text { textFormat: Text.PlainText; id: approveLabel; anchors.centerIn: parent; text: "Yes, do it"; color: "#e4e4ea"; font.pixelSize: 13 }
+                    MouseArea { id: approveMa; anchors.fill: parent; enabled: card.armed; hoverEnabled: true; onClicked: win.answerApproval(card.a.id, true) }
+                }
             }
+        }
+    }
+
+    // --- Undo for the last move: beside the goop, clear of its bubble and cards ---
+    Item {
+        id: undoBar
+        readonly property var offer: win.undoNote === "" ? win.undoOffer : null
+        readonly property string addr: win.undoNote !== "" ? win.undoNoteAddr : (offer ? offer.address : "")
+        readonly property var spot: addr !== "" ? win.spotOf(addr) : null
+        readonly property bool shown: !!spot && spot.vis && !win.approval && win.chooseAddr !== addr && win.askAddr !== addr
+        visible: shown
+        width: shown ? undoRow.implicitWidth + 20 : 0
+        height: shown ? 34 : 0
+        x: spot ? (spot.x + 26 + width < win.width - 8 ? spot.x + 26 : Math.max(8, spot.x - 26 - width)) : 0
+        y: spot ? Math.max(2, spot.y - height / 2) : 0
+        Rectangle { anchors.fill: parent; radius: height / 2; color: "#f2161619"; border.width: 1; border.color: "#55555e" }
+        Row {
+            id: undoRow
+            anchors.centerIn: parent; spacing: 10
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: win.undoNote !== "" ? win.undoNote : (undoBar.offer ? "Moved " + undoBar.offer.count + " in " + undoBar.offer.folder : "")
+                textFormat: Text.PlainText
+                color: "#f0f0f4"; font.pixelSize: 13
+            }
+            Rectangle {
+                visible: !!undoBar.offer
+                width: undoLabel.implicitWidth + 24; height: 24; radius: 12
+                color: undoMa.containsMouse ? "#3a3a44" : "#2c2c33"
+                border.width: 1; border.color: "#6a6a74"
+                Text { textFormat: Text.PlainText; id: undoLabel; anchors.centerIn: parent; text: "Undo"; color: "white"; font.pixelSize: 13; font.bold: true }
+                MouseArea { id: undoMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.runUndo(undoBar.offer) }
+            }
+            Text {
+                textFormat: Text.PlainText
+                visible: !!undoBar.offer
+                anchors.verticalCenter: parent.verticalCenter
+                text: "✕"; color: "#9a9aa6"; font.pixelSize: 13
+                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: win.dropUndo(undoBar.offer.id) }
+            }
+        }
+    }
+
+    // --- the goop that waits when there is no window ---
+    Column {
+        visible: win.homeGoop
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 44
+        spacing: 8
+        GoopMark { anchors.horizontalCenter: parent.horizontalCenter; size: 44; color: win.palette[0]; animate: parent.visible && win.animLive }
+        Rectangle {
+            width: homeText.implicitWidth + 28; height: homeText.implicitHeight + 18; radius: 12
+            color: "#f0151518"; border.width: 1.5; border.color: win.palette[0]
+            Text { textFormat: Text.PlainText; id: homeText; anchors.centerIn: parent; text: "Hi! Open a window and I'll hop onto it."; color: "white"; font.pixelSize: 15 }
         }
     }
 
@@ -519,7 +743,8 @@ PanelWindow {
                 ({ thinking: 0.55, startled: 0.9, happy: 0.4, error: 0.3 })[win.moodOf(modelData)] || 0)
             property real energyS: energy
             Behavior on energyS { NumberAnimation { duration: 300 } }
-            readonly property var chipGeo: chips.visible ? ({ x: gp.x + chips.x, y: gp.y + chips.y, w: chips.width, h: chips.height }) : null
+            readonly property var shownRow: chips.visible ? chips : (errorRow.visible ? errorRow : (stopRow.visible ? stopRow : null))
+            readonly property var chipGeo: shownRow ? ({ x: gp.x + shownRow.x, y: gp.y + shownRow.y, w: shownRow.width, h: shownRow.height }) : null
             onChipGeoChanged: win.setChipRect(modelData, chipGeo)
             Component.onDestruction: win.setChipRect(modelData, null)
             readonly property real squish: (Math.floor(seed / 2) % 5 - 2) * 0.025   // each goop is a touch wider or taller
@@ -540,8 +765,12 @@ PanelWindow {
             }
 
             // --- talking to the agent ---
+            property bool errorShown: false
+            property bool errorFix: false
             function run(t) {
                 if (busy) { bubble = "still thinking..."; return; }
+                if (agent.running) return;                       // a stopped question is still closing down (about a second)
+                errorShown = false;
                 if (win.speakingAddr === modelData) win.stopSpeech();
                 busy = true;
                 offer = null;
@@ -556,8 +785,21 @@ PanelWindow {
                 agent.command = cmd;
                 agent.running = true;
             }
+            // the Stop button: the daemon ends the AI, answers any waiting card "no", and nothing more is shown
+            function stop() {
+                if (!busy) return;
+                busy = false;
+                offer = null;
+                agent.running = false;
+                if (win.speakingAddr === modelData) win.stopSpeech();
+                win.setMood(modelData, "idle", 100);
+                bubble = "Okay, I stopped.";
+                fade.interval = 4000;
+                fade.restart();
+            }
             function showReply(t) {
                 busy = false;
+                errorShown = false;
                 bubble = win.tidy(t, 900);
                 offer = win.offerFor(t);
                 win.setMood(modelData, "happy", 2500);
@@ -577,20 +819,31 @@ PanelWindow {
                     if (win.speakingAddr === modelData) win.stopSpeech();
                 }
             }
-            function fail(msg) {
+            // an error stays until it is read: no fading, an OK button, and "Fix it" when the setup card can help
+            function fail(msg, fix) {
                 busy = false;
-                bubble = "oops: " + msg;
+                offer = null;
+                bubble = msg || "Something went wrong. Try asking again.";
+                errorShown = true;
+                errorFix = !!fix;
                 win.setMood(modelData, "error", 4000);
-                fade.interval = 8000; fade.restart();
+                fade.stop();
+                win.speak(modelData, bubble.replace(/`/g, ""));
+            }
+            function closeError() {
+                errorShown = false;
+                bubble = "";
+                if (win.speakingAddr === modelData) win.stopSpeech();
             }
             function handleEvent(line) {
                 var e;
                 try { e = JSON.parse(line); } catch (x) { return; }
+                if (!busy) return;                               // late lines from a stopped question
                 if (e.type === "start" || e.type === "thinking") {
                     win.setMood(modelData, "thinking", 600000);
                 } else if (e.type === "tool_use") {
                     bubble = (e.name === "type_in_terminal" || e.name === "move_files" || e.name === "undo_last_move")
-                        ? "waiting for your OK..." : "looking (" + e.name + ")...";
+                        ? "waiting for your OK..." : "Having a look...";
                 } else if (e.type === "text") {
                     bubble = win.tidy(e.text, 900);
                 } else if (e.type === "done") {
@@ -598,7 +851,7 @@ PanelWindow {
                     if (e.session) sessionId = e.session;
                     showReply(e.text || "done");
                 } else if (e.type === "error") {
-                    fail(e.message);
+                    fail(e.message, e.fix);
                 }
             }
             Process {
@@ -608,12 +861,14 @@ PanelWindow {
                 onStarted: { if (pendingQuestion) { write(pendingQuestion); pendingQuestion = ""; } }
                 stdout: SplitParser { onRead: line => gp.handleEvent(line) }
                 stderr: StdioCollector { onStreamFinished: if (text) console.log("AGENT-ERR:", text) }
-                onExited: (code) => { pendingQuestion = ""; if (gp.busy) gp.fail("the agent stopped unexpectedly"); }
+                onExited: (code) => { pendingQuestion = ""; if (gp.busy) gp.fail("Something went wrong. Try asking again.", true); }
             }
             Timer { id: fade; onTriggered: { gp.bubble = ""; gp.offer = null } }
             Connections {
                 target: win
                 function onAsk(addr, text) { if (addr === modelData) gp.run(text); }
+                function onStopQuestion(addr) { if (addr === modelData) gp.stop(); }
+                function onInjectError(addr, text, fix) { if (addr === modelData) gp.fail(text, fix); }
                 function onInjectReply(addr, text) { if (addr === modelData) gp.showReply(text); }
                 function onOfferAnswered(addr, yes) { if (addr === modelData) gp.answerOffer(yes); }
             }
@@ -708,15 +963,53 @@ PanelWindow {
                 Rectangle {
                     width: yesLabel.implicitWidth + 22; height: 22; radius: 11
                     color: yesMa.containsMouse ? Qt.lighter(win.colorOf(modelData), 1.15) : win.colorOf(modelData)
-                    Text { id: yesLabel; anchors.centerIn: parent; text: gp.offer ? gp.offer.yes : ""; color: "white"; font.pixelSize: 12; font.bold: true }
+                    Text { textFormat: Text.PlainText; id: yesLabel; anchors.centerIn: parent; text: gp.offer ? gp.offer.yes : ""; color: "white"; font.pixelSize: 12; font.bold: true }
                     MouseArea { id: yesMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: gp.answerOffer(true) }
                 }
                 Rectangle {
                     width: noLabel.implicitWidth + 22; height: 22; radius: 11
                     color: noMa.containsMouse ? "#2c2c33" : "#e6151518"
                     border.width: 1; border.color: "#44444c"
-                    Text { id: noLabel; anchors.centerIn: parent; text: gp.offer ? gp.offer.no : ""; color: "#d0d0d6"; font.pixelSize: 12 }
+                    Text { textFormat: Text.PlainText; id: noLabel; anchors.centerIn: parent; text: gp.offer ? gp.offer.no : ""; color: "#d0d0d6"; font.pixelSize: 12 }
                     MouseArea { id: noMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: gp.answerOffer(false) }
+                }
+            }
+
+            // --- while it works: Stop ---
+            Row {
+                id: stopRow
+                visible: bub.visible && gp.busy && !win.dragging && !win.settling
+                x: bub.x
+                y: bub.y + bub.height + 6
+                Rectangle {
+                    width: stopLabel.implicitWidth + 28; height: 28; radius: 14
+                    color: stopMa.containsMouse ? "#2c2c33" : "#e6151518"
+                    border.width: 1; border.color: "#6a6a74"
+                    Text { textFormat: Text.PlainText; id: stopLabel; anchors.centerIn: parent; text: "Stop"; color: "#f0f0f4"; font.pixelSize: 13 }
+                    MouseArea { id: stopMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: gp.stop() }
+                }
+            }
+
+            // --- under an error: Fix it (when the setup card can help) and OK ---
+            Row {
+                id: errorRow
+                visible: bub.visible && gp.errorShown && !win.dragging && !win.settling
+                x: bub.x
+                y: bub.y + bub.height + 6
+                spacing: 8
+                Rectangle {
+                    visible: gp.errorFix
+                    width: fixLabel.implicitWidth + 28; height: 28; radius: 14
+                    color: fixMa.containsMouse ? Qt.lighter(win.colorOf(modelData), 1.15) : win.colorOf(modelData)
+                    Text { textFormat: Text.PlainText; id: fixLabel; anchors.centerIn: parent; text: "Fix it"; color: "white"; font.pixelSize: 13; font.bold: true }
+                    MouseArea { id: fixMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { gp.closeError(); win.openSetup(1); } }
+                }
+                Rectangle {
+                    width: okLabel.implicitWidth + 28; height: 28; radius: 14
+                    color: okMa.containsMouse ? "#2c2c33" : "#e6151518"
+                    border.width: 1; border.color: "#6a6a74"
+                    Text { textFormat: Text.PlainText; id: okLabel; anchors.centerIn: parent; text: "OK"; color: "#f0f0f4"; font.pixelSize: 13 }
+                    MouseArea { id: okMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: gp.closeError() }
                 }
             }
 
@@ -909,6 +1202,9 @@ PanelWindow {
         // The 3D version runs as its own program: a failure inside Qt Quick 3D must never be able to take down the shell (it once did).
         function explain3d(name: string): void { Quickshell.execDetached([root.here + "/../bin/goop-explain", name]); }
         function reply(addr: string, text: string): void { win.injectReply(addr, text); }
+        function setup(): void { win.openSetup(2); }                                  // the setup card on its check page (bar popup, `goopctl setup`)
+        function stop(addr: string): void { win.stopQuestion(addr); }                 // what the Stop button does
+        function failure(addr: string, text: string, fix: bool): void { win.injectError(addr, text, fix); }     // show an error bubble (testing)
         function answer(addr: string, yes: bool): void { win.offerAnswered(addr, yes); }
         function openAsk(addr: string): void { win.openAsk(addr, false); }          // the typing box
         function listenAsk(addr: string): void { win.openAsk(addr, true); }         // the typing box, already listening
@@ -927,8 +1223,17 @@ PanelWindow {
         }
         function dragTo(x: real, y: real): void { if (win.dragging) { win.bx = x; win.by = y; } }
         function dragEnd(): void { if (win.dragging) { win.dragging = false; win.settling = true; probe.running = true; } }
-        function wizardStep(n: int): void { wizardWin.step = n; if (n === 1) wizardWin.refresh(); }     // jump to a step (for testing)
+        function wizardSample(): void {                                              // page 5 at its tallest, without asking anything (testing)
+            wizardWin.step = 4; wizardWin.practice = "shown";
+            wizardWin.answered = { ok: true, message: "I can look at the window you are using and explain what is in it, in plain words. With your OK I can also type a command in a terminal or move files for you, and you can talk to me or type." };
+        }
+        function wizardStep(n: int): void { wizardWin.step = n; if (n === 2) wizardWin.refresh(); }     // jump to a step (for testing)
         function wizard(open: bool): void { win.wizardOpen = open; }
+        function grownup(stage: string, pick: string): void {                         // show a part of page 2 without clicking (testing)
+            win.openSetup(1); wizardWin.aiPick = pick; wizardWin.aiStage = stage === "waiting" ? "connect" : stage; wizardWin.aiRefresh();
+            if (stage === "waiting") wizardWin.aiWaiting = "install";
+        }
+        function bring(): void { win.bring(); }                                       // "Bring my goop here" (bar popup, `goopctl bring`)
         function perch(addr: string): void {                                          // put a goop on a window (testing, and `goopctl perch`)
             if (win.perched.indexOf(addr) >= 0) return;
             var c = {}, sd = {};
@@ -958,6 +1263,9 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "goop-ask"
     readonly property var spot: win.spotOf(win.askAddr !== "" ? win.askAddr : win.chooseAddr)
+    // Talk / Type and the box belong to their goop: when it goes out of sight (another workspace, window closed) they close, and the microphone with them
+    readonly property bool away: (win.askAddr !== "" || win.chooseAddr !== "") && !(spot && spot.vis)
+    onAwayChanged: if (away) Qt.callLater(function () { if (askWin.away) { win.askAddr = ""; win.chooseAddr = ""; } })
     onVisibleChanged: {
         if (visible && win.askAddr !== "") { input.text = ""; input.partial = false; autoSend.stop(); input.forceActiveFocus(); idle.restart(); }
         else if (visible) choiceKeys.forceActiveFocus();
@@ -980,7 +1288,7 @@ PanelWindow {
             if (win.sttAutoSend > 0) autoSend.restart();
         }
     }
-    Text { id: measure; visible: false; font.pixelSize: 14; wrapMode: Text.NoWrap; text: input.text !== "" ? input.text : box.hint }
+    Text { textFormat: Text.PlainText; id: measure; visible: false; font.pixelSize: 14; wrapMode: Text.NoWrap; text: input.text !== "" ? input.text : box.hint }
 
     MouseArea { anchors.fill: parent; onPressed: { win.askAddr = ""; win.chooseAddr = ""; } }   // click away
 
@@ -991,7 +1299,8 @@ PanelWindow {
         readonly property bool listening: win.sttState === "listening"
         readonly property color accent: win.colorOf(win.askAddr)
         readonly property real pad: voice ? 42 : 12
-        readonly property string hint: !voice ? "Ask this goop..."
+        readonly property string hint: !voice ? (win.sttEnabled ? "I can't hear you yet. Type your question." : "Ask this goop...")
+                                     : win.sttNote !== "" ? win.sttNote
                                      : listening ? "Listening... just talk"
                                      : !win.sttReady ? "Starting the microphone..."
                                      : "Type, or click the mic to talk"
@@ -1059,6 +1368,7 @@ PanelWindow {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 visible: !input.text
                 text: box.hint
                 color: box.listening ? "#b9b9ff" : "#77777f"; font: input.font
@@ -1070,7 +1380,7 @@ PanelWindow {
             property real remain: 1
             NumberAnimation on remain { running: autoSend.running; from: 1; to: 0; duration: Math.max(1, win.sttAutoSend) }
             Rectangle { y: 0; width: parent.width * parent.remain; height: 3; radius: 1.5; color: box.accent }
-            Text { y: 5; text: "Sending...  click or type to edit"; color: "#8d8d96"; font.pixelSize: 11 }
+            Text { textFormat: Text.PlainText; y: 5; text: "Sending...  click or type to edit"; color: "#8d8d96"; font.pixelSize: 11 }
         }
     }
 
@@ -1103,14 +1413,15 @@ PanelWindow {
                     id: disc
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 38; height: 38; radius: 19
-                    color: ma.containsMouse ? "#f23a3a44" : "#f2161619"
+                    color: pickMa.containsMouse ? "#f23a3a44" : "#f2161619"
                     border.width: 1.5
-                    border.color: Qt.alpha(choice.accent, ma.containsMouse ? 1 : 0.8)
+                    border.color: Qt.alpha(choice.accent, pickMa.containsMouse ? 1 : 0.8)
                     Behavior on color { ColorAnimation { duration: 90 } }
                     MicGlyph { visible: btn.modelData.k === "talk"; anchors.centerIn: parent; scale: 1.1 }
                     PencilGlyph { visible: btn.modelData.k === "type"; anchors.centerIn: parent; scale: 1.1 }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 42
                     text: btn.modelData.label
@@ -1118,7 +1429,7 @@ PanelWindow {
                     style: Text.Outline; styleColor: "#cc000000"
                 }
                 MouseArea {
-                    id: ma
+                    id: pickMa
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor

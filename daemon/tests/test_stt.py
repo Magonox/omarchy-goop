@@ -218,5 +218,5 @@ class Doctor(unittest.TestCase):
         bad = check(False, True)
         self.assertFalse(bad["ok"])
         self.assertFalse(bad["required"])
-        self.assertIn("setup.sh", bad["hint"])
+        self.assertIn("Set up voice", bad["hint"])
         self.assertFalse(check(True, False)["ok"])                      # no parecord, no microphone

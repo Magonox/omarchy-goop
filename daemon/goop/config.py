@@ -30,6 +30,7 @@ DEFAULTS = {
         "no_speech_seconds": 8, # nothing said for this long: stop listening
         "max_seconds": 30,
     },
+    "young_user": False,        # true = the person may be a child: agent/prompt.py adds age-appropriate instructions (a guide for the model, not a filter)
     "providers": {},            # extra OpenAI-compatible endpoints by name; see agent/registry.py
     "setup_version": 0,         # 0 until the first-run setup card has been finished or skipped; set back to 0 to run it again (panel: Run setup again)
     "animations": "full",       # "full" liquid wobble + jelly + drips, "reduced" plain round goops (blink + gaze), "off" static, no gaze process
@@ -62,6 +63,11 @@ def is_denied(window, cfg=None):
     if any(d in cls for d in cfg["deny_classes"]):
         return True
     return any(re.search(p, title, re.I) for p in cfg["deny_title_regex"])
+
+
+def is_denied_page(title, url, cfg=None):
+    """The block list also covers a web page's own title and address, which the window title may not show."""
+    return is_denied({"class": "", "title": f"{title or ''} {url or ''}"}, cfg)
 
 
 def tts():
