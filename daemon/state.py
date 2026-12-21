@@ -3,7 +3,7 @@
 import json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from goop import approvals, hypr  # noqa: E402
+from goop import actions, approvals, hypr  # noqa: E402
 
 clients, ws = hypr.snapshot()
 wins = [
@@ -16,4 +16,4 @@ try:
     active = hypr.hypr("activewindow").get("address")
 except Exception:
     active = None
-print(json.dumps({"active": active, "windows": wins, "monitors": monitors, "approvals": approvals.pending()}))
+print(json.dumps({"active": active, "windows": wins, "monitors": monitors, "approvals": approvals.pending(), "undos": actions.recent_undos()}))

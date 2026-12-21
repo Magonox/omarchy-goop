@@ -127,7 +127,7 @@ PanelWindow {
                 width: txt.implicitWidth + 24; height: 28; radius: 14
                 color: "#e6141822"
                 border.color: "#55ffffff"; border.width: 1
-                Text { id: txt; anchors.centerIn: parent; text: lab.l.text; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold }
+                Text { textFormat: Text.PlainText; id: txt; anchors.centerIn: parent; text: lab.l.text; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold }
             }
             Rectangle {   // the leader line, from the pill to the part
                 x: Math.min(lab.p.x, pill.x + pill.width / 2); y: Math.min(lab.p.y, pill.y + pill.height / 2)

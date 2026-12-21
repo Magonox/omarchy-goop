@@ -2,7 +2,11 @@
 # Talk to the running goop (test hooks and controls). Works for the Omarchy plugin and a standalone instance.
 #
 #   goopctl list                      addresses of windows that have a goop
+#   goopctl bring                     bring a goop to the window you are using
 #   goopctl say <addr> "question"     ask that goop something
+#   goopctl grownup choose|connect|extras|waiting claude|ollama   show a part of setup page 2 (testing)
+#   goopctl setup                     open the setup card on its check and install page
+#   goopctl stop <addr>               stop that goop's question (what the Stop button does)
 #   goopctl speak <addr> "text"       say text aloud
 #   goopctl speakfile <addr> <file>   say the text in a file, then delete it (for private text: keeps it out of the process list)
 #   goopctl mood <mood> <ms>          idle|startled|thinking|happy|error on every goop

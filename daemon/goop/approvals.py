@@ -9,7 +9,7 @@ TTL = 90
 _ID = re.compile(r"^[0-9a-f]{12}$")
 
 
-def request(address, kind, summary, detail="", ttl=None, poll=0.2):
+def request(address, kind, summary, detail="", ttl=None, poll=0.2, explain="", warning=""):
     """Block until the user answers. True only on an explicit yes."""
     ttl = ttl or TTL
     private.makedirs(DIR)
@@ -17,6 +17,7 @@ def request(address, kind, summary, detail="", ttl=None, poll=0.2):
     req, ans = os.path.join(DIR, rid + ".json"), os.path.join(DIR, rid + ".answer")
     with private.open_file(req) as f:
         json.dump({"id": rid, "address": address, "kind": kind, "summary": summary, "detail": detail,
+                   "explain": explain, "warning": warning,
                    "ts": time.time(), "ttl": ttl}, f)
     try:
         deadline = time.time() + ttl

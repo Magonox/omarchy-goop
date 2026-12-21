@@ -18,7 +18,7 @@ class Checks(unittest.TestCase):
         c = by_id(doctor.checks("claude", None, which=lambda t: None, exists=lambda p: False, has_module=lambda n: False, browser_up=False))
         self.assertFalse(c["agent"]["ok"])
         self.assertIn("Claude Code", c["agent"]["hint"])
-        self.assertIn("setup.sh", c["voice"]["hint"])
+        self.assertIn("Set up voice", c["voice"]["hint"])
         for k in ("hyprctl", "screenshots", "typing", "pdf", "audio", "quick3d"):
             self.assertFalse(c[k]["ok"])
             self.assertTrue(c[k]["hint"])

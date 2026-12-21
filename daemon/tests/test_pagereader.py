@@ -196,7 +196,7 @@ class Doctor(unittest.TestCase):
             c = next(c for c in doctor.checks(which=lambda x: x, exists=lambda p: True, has_module=lambda n: True) if c["id"] == "pagereader")
         self.assertFalse(c["ok"])
         self.assertFalse(c["required"])
-        self.assertIn("goop-install-pagereader", c["hint"])
+        self.assertIn("Optional extras", c["hint"])
 
 
 if __name__ == "__main__":

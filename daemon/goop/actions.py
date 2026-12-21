@@ -7,6 +7,8 @@ from . import private
 UNDO_DIR = os.path.expanduser("~/.cache/goop/undo")
 MAX_MOVES = 200
 MAX_TYPED = 400
+UNDO_BUTTON_SECONDS = 600       # how long the shell offers an Undo button after a move
+_UNDO_ID = re.compile(r"^\d+\.\d{3}$")
 
 
 class ActionError(Exception):
@@ -34,9 +36,23 @@ def _nearest_existing(path):
     return path
 
 
+def check_move_root(root, home=None):
+    """Folders too broad or too private to rearrange: the home folder, anything containing it, and hidden folders."""
+    root, home = os.path.realpath(root), os.path.realpath(home or os.path.expanduser("~"))
+    if os.path.commonpath([root, home]) == root:
+        raise ActionError("this window shows the whole home folder (or more), which is too much to rearrange; open the folder you want sorted first")
+    if _inside(home, root) and _is_hidden(os.path.relpath(root, home)):
+        raise ActionError("this is a hidden settings folder, so I will not move anything in it")
+
+
+def _is_hidden(relative):
+    return any(part.startswith(".") for part in relative.split(os.sep))
+
+
 def plan_moves(root, moves):
     """Validate moves inside `root`. Returns (plan [(src, dst)], new_dirs). Raises ActionError on anything unsafe."""
     root = os.path.realpath(root)
+    check_move_root(root)
     if not isinstance(moves, list) or not moves:
         raise ActionError("moves must be a non-empty list of {from, to}")
     if len(moves) > MAX_MOVES:
@@ -55,6 +71,8 @@ def plan_moves(root, moves):
             anc = os.path.realpath(_nearest_existing(os.path.dirname(p)))
             if not _inside(root, anc):
                 raise ActionError(f"{label} path {p!r} goes through a link that leaves the folder")
+        if _is_hidden(os.path.relpath(src, root)) or _is_hidden(os.path.relpath(dst, root)):
+            raise ActionError("hidden files (names starting with a dot) hold settings and keys, so I will not move them or hide other files")
         if not os.path.lexists(src):
             raise ActionError(f"{src_in!r} does not exist")
         if os.path.lexists(dst) or dst in dsts:
@@ -72,7 +90,7 @@ def plan_moves(root, moves):
     return plan, new_dirs
 
 
-def apply_moves(plan, new_dirs, root):
+def apply_moves(plan, new_dirs, root, address=None):
     """Do the moves and save an undo log. Stops at the first failure and says what was already done."""
     done_dirs, done = [], []
     try:
@@ -83,17 +101,17 @@ def apply_moves(plan, new_dirs, root):
             shutil.move(src, dst)
             done.append([src, dst])
     except OSError as e:
-        _save_undo(root, done, done_dirs)
+        _save_undo(root, done, done_dirs, address)
         raise ActionError(f"stopped after {len(done)} of {len(plan)} moves: {e}")
-    _save_undo(root, done, done_dirs)
+    _save_undo(root, done, done_dirs, address)
     return len(done)
 
 
-def _save_undo(root, moves, dirs):
+def _save_undo(root, moves, dirs, address=None):
     private.makedirs(UNDO_DIR)
     path = os.path.join(UNDO_DIR, f"{time.time():.3f}.json")
     with private.open_file(path) as f:
-        json.dump({"root": root, "moves": moves, "dirs": dirs}, f)
+        json.dump({"root": root, "moves": moves, "dirs": dirs, "address": address}, f)
 
 
 def last_undo(root=None):
@@ -108,6 +126,41 @@ def last_undo(root=None):
         if root is None or os.path.realpath(root) == log["root"]:
             return path, log
     return None, None
+
+
+def recent_undos(now=None):
+    """What the shell may offer to undo: for each window, its newest move of the last few minutes."""
+    now = now or time.time()
+    try:
+        ids = sorted((n[:-5] for n in os.listdir(UNDO_DIR) if n.endswith(".json") and _UNDO_ID.match(n[:-5])), reverse=True)
+    except OSError:
+        return []
+    out = {}
+    for uid in ids:
+        if now - float(uid) > UNDO_BUTTON_SECONDS:      # the name is the time of the move, so old logs are never opened
+            break
+        try:
+            with open(os.path.join(UNDO_DIR, uid + ".json")) as f:
+                log = json.load(f)
+        except (OSError, ValueError):
+            continue
+        address = log.get("address")
+        if address and log.get("moves") and address not in out:
+            out[address] = {"id": uid, "address": address, "count": len(log["moves"]), "folder": os.path.basename(log["root"])}
+    return list(out.values())
+
+
+def undo_by_id(uid):
+    """The Undo button: put one move back. Returns (restored, total)."""
+    if not isinstance(uid, str) or not _UNDO_ID.match(uid):
+        raise ActionError("bad undo id")
+    path = os.path.join(UNDO_DIR, uid + ".json")
+    try:
+        with open(path) as f:
+            log = json.load(f)
+    except (OSError, ValueError):
+        raise ActionError("that has already been undone")
+    return undo(path, log), len(log["moves"])
 
 
 def undo(path, log):

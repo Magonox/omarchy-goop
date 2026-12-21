@@ -32,7 +32,7 @@ def main():
     if not window:
         pkt = {"version": packet.VERSION, "app_type": "none", "notes": ["no window under the cursor"]}
     else:
-        pkt = packet.build(window)
+        pkt = packet.build(window, shots=False)      # no picture: nothing uses one here, and nobody was asked
 
     private.makedirs(os.path.dirname(OUT))
     with private.open_file(OUT) as f:
