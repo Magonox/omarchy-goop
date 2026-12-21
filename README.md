@@ -32,7 +32,7 @@ An [Omarchy](https://omarchy.org) plugin: a Quickshell overlay and a small Pytho
     <td width="50%"><img src="docs/media/threed.gif" alt="A 3D model of a monster truck built for a lesson"><br><b>Ask for it in 3D.</b> A card asks first, then the lesson builds and plays.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/media/approve.gif" alt="A card shows the files Goop wants to move, with Deny and Approve buttons"><br><b>Nothing moves until you say so.</b> Every action asks first and can be undone.</td>
+    <td width="50%"><img src="docs/media/approve.png" alt="A card lists the files Goop wants to move, with the buttons No, don't and Yes, do it"><br><b>Nothing moves until you say so.</b> Every action asks first and can be undone.</td>
     <td width="50%"><img src="docs/media/setup-4.png" alt="The setup card: how careful should Goop be, and 3D lessons"><br><b>You choose how careful it is</b> in the setup card (see Install).</td>
   </tr>
 </table>
