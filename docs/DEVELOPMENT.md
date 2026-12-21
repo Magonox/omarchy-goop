@@ -96,12 +96,13 @@ bubble, mood, voice. Sessions resume per goop (`--resume`), so "yes, keep going"
 - Verified live so far: a real reboot, the file-sort flow end to end, the OpenAI-compatible provider against a fake server and through
   `agent.py` (not yet against a real remote model: BACKLOG A1).
 
-## Before publishing to GitHub (details in PUBLISHING.md, items in BACKLOG.md as L1-L8)
+## Publishing and releases (details in PUBLISHING.md)
 
-- Done: MIT license, the permanent id `io.github.magonox.goop` (renaming it later would orphan every user's settings and the marketplace listing), author in `manifest.json`.
-- Create the repo, then `git remote add origin <url> && git push -u origin main`.
-- Run `omarchy plugin validate .` (no symlinks allowed inside the plugin folder; the venv is kept outside for that reason).
+- The repo is public (`github.com/Magonox/omarchy-goop`) and listed on the Omarchy plugin marketplace. MIT license, the permanent id `io.github.magonox.goop` (renaming it would orphan every user's settings and the listing), author in `manifest.json`.
+- The listing is bound to one commit. Moving `main` past it needs a new "Verify" issue on `omacom/omarchy-plugin-marketplace`, and a reviewer may read the change again. Check the issue before any push to `main`. Work goes on a branch and a pull request; CI (`unit`, `manifest`) must pass.
+- Before a release run `omarchy plugin validate .` (no symlinks inside the plugin folder; the venv is kept outside for that reason) and the tests.
 - Piper (GPL-3.0) is installed by `setup.sh` from PyPI, not bundled; voices have their own licenses.
+- Publishing, pushing, merging and filing the verify issue are outward-facing: the owner says yes first.
 
 ## Looking at 3D lessons (visual loop)
 `bin/goop-snap lesson.json [--times auto|5,20,45] [--out DIR]` renders a lesson to pictures plus a labelled contact sheet (`sheet.png`) without touching a real screen: it makes a
